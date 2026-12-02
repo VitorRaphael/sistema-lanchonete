@@ -13,6 +13,12 @@
 - **Portão:** suíte verde e o caixa medido na máquina-alvo (memória e tempo de
   abertura).
 
+## Marco — Demo para a dona
+- Fase 0 concluída: sem mesas, sem garçom, sem a marca de outra loja, tema neutro.
+- Já no fluxo novo: totem → fila em cartões no caixa → receber → comanda e senha →
+  marcar como entregue, com um cardápio fictício de lanchonete num banco de demo.
+- Roda no notebook (caixa) e num tablet (totem).
+
 ## Fase 1 — Operação (o MVP que vai para a loja)
 - Totem: cardápio, nome, número em destaque, inatividade (30 s + 10 s), "fechado".
 - Caixa: fila em cartões, balcão, pagamento nas 4 formas, `PRONTO`/`PREPARO_LOCAL`.

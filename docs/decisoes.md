@@ -78,15 +78,16 @@ expediente; o efeito leva de 10 a 20 s.
 **Porquê:** dois caminhos (rede local e nuvem) dobram os testes e os modos de
 falha, e o ganho é pequeno.
 
-## D13 — A máquina do caixa e o Windows 10
-**Contexto:** desktop de 2013, 4 GB de RAM, Windows 10 22H2 sem atualizações de
-segurança e um processador que não roda Windows 11.
-**Decisão (a confirmar com a dona):** antes de instalar, ampliar a RAM para 8 GB e
-reduzir a memória reservada ao vídeo na BIOS. O PC fica dedicado ao caixa e ao
-sistema fiscal, com firewall ativo e a API escutando só na rede privada. A
-cópia do backup fora da máquina e o roteiro de reinstalação valem como seguro
+## D13 — O sistema cabe na máquina que já existe
+**Contexto:** desktop de 2013, 4 GB de RAM (3,2 GB utilizáveis), Windows 10 22H2
+sem atualizações de segurança e um processador que não roda Windows 11.
+**Decisão:** não propor compra nem ampliação de hardware. O caixa é que precisa
+caber: meta de **até 300 MB** de memória com a API local e o espelho ligados,
+medida na própria máquina. Na apresentação, medir quanto o Windows e o que ela
+já usa (navegador, sistema fiscal) ocupam com o PC parado. O PC fica dedicado
+ao caixa e ao fiscal, com firewall ativo e a API escutando só na rede privada.
+A cópia do backup fora da máquina e o roteiro de reinstalação são o seguro
 contra a perda do PC.
-**Porquê:** com 3,2 GB utilizáveis, o Windows, o navegador do sistema fiscal e o
-caixa disputam memória; travamento num pico é a pior falha possível. Um PC
-de 13 anos pode morrer nos próximos 4, e a loja precisa voltar ao ar em outra
-máquina sem o desenvolvedor.
+**Porquê:** travamento num pico é a pior falha possível, e a margem de memória é
+pequena. Um PC de 13 anos pode morrer nos próximos 4, e a loja precisa voltar ao
+ar em outra máquina sem o desenvolvedor.
