@@ -1,0 +1,3 @@
+#!/bin/sh
+# Integridade do repositório público: bloqueia arquivo proibido, segredo ou dado pessoal no stage.
+exec python3 "$(git rev-parse --show-toplevel)/tools/integridade/verificar.py" --staged

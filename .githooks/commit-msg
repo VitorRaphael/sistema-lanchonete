@@ -1,0 +1,3 @@
+#!/bin/sh
+# Integridade do repositório público: a mensagem do commit também fica pública.
+exec python3 "$(git rev-parse --show-toplevel)/tools/integridade/verificar.py" --mensagem "$1"

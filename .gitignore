@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# Node / Expo
+node_modules/
+.expo/
+mobile/android/
+mobile/ios/
+
+# Dados e segredos
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+backups/
+.env
+.env.*
+!.env.example
+credencial*.json
+nuvem.json
+
+# Cofre Obsidian e notas pessoais
+.obsidian/
+cerebro/
+
+# Sistema
+.DS_Store
+desktop.ini
+Thumbs.db

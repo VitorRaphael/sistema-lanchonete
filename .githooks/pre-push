@@ -1,0 +1,3 @@
+#!/bin/sh
+# Integridade do repositório público: confere cada commit que vai subir e bloqueia force-push.
+exec python3 "$(git rev-parse --show-toplevel)/tools/integridade/verificar.py" --pre-push "$1"

@@ -1,0 +1,27 @@
+name: Integridade
+
+# Rede de segurança dos hooks locais: a cada push e pull request, confere o
+# histórico INTEIRO do que subiu e o estado atual dos arquivos. Ver
+# docs/integridade.md.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  integridade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Arquivos atuais
+        run: python tools/integridade/verificar.py --arvore
+      - name: Histórico completo
+        run: python tools/integridade/verificar.py --commits HEAD
