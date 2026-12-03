@@ -87,15 +87,15 @@ def test_sangria_reforco_e_despesa_viram_aviso(uow, caixas):
     ]
 
 
-def _comanda_com(comandas, mesa, produto, quantidade):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+def _comanda_com(comandas, produto, quantidade):
+    comanda = comandas.abrir_balcao()
     itens = comandas.lancar_itens(comanda.id, [ItemParaLancar(produto_id=produto.id, quantidade=1)] * quantidade)
     return comanda, itens
 
 
-def test_cancelar_tres_itens_de_uma_vez_e_um_aviso_so(uow, caixas, comandas, gerente, mesa, produto):
+def test_cancelar_tres_itens_de_uma_vez_e_um_aviso_so(uow, caixas, comandas, gerente, produto):
     caixas.abrir(Decimal("100.00"))
-    _, itens = _comanda_com(comandas, mesa, produto, 4)
+    comanda, itens = _comanda_com(comandas, produto, 4)
     for item in itens[:3]:
         comandas.cancelar_item_autorizado(item.id, "Cliente desistiu", gerente)
 
@@ -103,31 +103,31 @@ def test_cancelar_tres_itens_de_uma_vez_e_um_aviso_so(uow, caixas, comandas, ger
 
     [aviso] = _avisos(uow, TipoDeEnvio.AVISO_CANCELAMENTO)
     assert aviso["escopo"] == "ITENS"
-    assert aviso["titulo"] == "Cancelamento · Mesa 01"
+    assert aviso["titulo"] == f"Cancelamento · Balcão #{comanda.id}"
     assert aviso["texto"] == "3x X-Burger"
     assert aviso["valor"] == "30.00"
     assert aviso["motivo"] == "Cliente desistiu"
     assert aviso["quem"] == "Gerente"
 
 
-def test_cancelar_a_conta_inteira_e_um_aviso_de_conta(uow, caixas, comandas, gerente, mesa, produto):
+def test_cancelar_a_conta_inteira_e_um_aviso_de_conta(uow, caixas, comandas, gerente, produto):
     caixas.abrir(Decimal("100.00"))
-    comanda, _ = _comanda_com(comandas, mesa, produto, 2)
+    comanda, _ = _comanda_com(comandas, produto, 2)
     comandas.cancelar_autorizado(comanda.id, "Mesa foi embora", gerente)
 
     _coletor(uow, caixas).varrer(_depois())
 
     [aviso] = _avisos(uow, TipoDeEnvio.AVISO_CANCELAMENTO)
     assert aviso["escopo"] == "CONTA"
-    assert aviso["titulo"] == "Conta cancelada · Mesa 01"
+    assert aviso["titulo"] == f"Conta cancelada · Balcão #{comanda.id}"
     assert aviso["itens"] == [{"produto": "X-Burger", "quantidade": 2, "valor": "20.00"}]
 
 
 def test_acao_que_acabou_de_acontecer_espera_para_nao_subir_pela_metade(
-    uow, caixas, comandas, gerente, mesa, produto
+    uow, caixas, comandas, gerente, produto
 ):
     caixas.abrir(Decimal("100.00"))
-    _, itens = _comanda_com(comandas, mesa, produto, 1)
+    _, itens = _comanda_com(comandas, produto, 1)
     comandas.cancelar_item_autorizado(itens[0].id, "Erro", gerente)
 
     coletor = _coletor(uow, caixas)
@@ -137,9 +137,9 @@ def test_acao_que_acabou_de_acontecer_espera_para_nao_subir_pela_metade(
     assert len(_avisos(uow, TipoDeEnvio.AVISO_CANCELAMENTO)) == 1
 
 
-def test_motivos_diferentes_sao_acoes_diferentes(uow, caixas, comandas, gerente, mesa, produto):
+def test_motivos_diferentes_sao_acoes_diferentes(uow, caixas, comandas, gerente, produto):
     caixas.abrir(Decimal("100.00"))
-    _, itens = _comanda_com(comandas, mesa, produto, 2)
+    _, itens = _comanda_com(comandas, produto, 2)
     comandas.cancelar_item_autorizado(itens[0].id, "Erro", gerente)
     comandas.cancelar_item_autorizado(itens[1].id, "Queimou", gerente)
 

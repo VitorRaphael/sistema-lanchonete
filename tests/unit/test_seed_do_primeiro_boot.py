@@ -23,7 +23,6 @@ from sqlalchemy.orm import sessionmaker
 
 import sistema_lanchonete.domain  # noqa: F401 - importar o pacote registra os mappers
 from sistema_lanchonete.domain.funcionario import Funcionario
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.preferencia import Preferencia
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.repository import seed
@@ -51,7 +50,6 @@ def test_o_primeiro_boot_povoa_o_banco(banco):
     seed.run_seed()
 
     with banco() as sessao:
-        assert sessao.query(Mesa).count() == seed.TOTAL_MESAS
         assert sessao.query(Produto).count() > 100, "o cardápio real do food truck"
         assert sessao.query(Funcionario).count() == 2, "os dois operadores de turno"
 
@@ -111,29 +109,12 @@ def test_o_produto_excluido_no_cardapio_tambem_nao_volta(banco):
         assert sessao.query(Produto).filter_by(nome="X Burguer").first() is None
 
 
-def test_a_mesa_excluida_tambem_nao_volta(banco):
-    """Nenhuma tela apaga mesa hoje, e é justamente esse o ponto: quando alguma
-    apagar, o repovoamento não vai voltar junto."""
-    seed.run_seed()
-
-    with banco() as sessao:
-        sessao.delete(sessao.query(Mesa).filter_by(numero=7).one())
-        sessao.commit()
-
-    seed.run_seed()
-
-    with banco() as sessao:
-        assert sessao.query(Mesa).filter_by(numero=7).first() is None
-        assert sessao.query(Mesa).count() == seed.TOTAL_MESAS - 1
-
-
 def test_boots_repetidos_nao_duplicam_nada(banco):
     """Cinco aberturas seguidas, sem exclusão nenhuma: o banco tem que ficar
     idêntico ao do primeiro boot."""
     seed.run_seed()
     with banco() as sessao:
         contagem = (
-            sessao.query(Mesa).count(),
             sessao.query(Produto).count(),
             sessao.query(Funcionario).count(),
         )
@@ -143,7 +124,6 @@ def test_boots_repetidos_nao_duplicam_nada(banco):
 
     with banco() as sessao:
         assert contagem == (
-            sessao.query(Mesa).count(),
             sessao.query(Produto).count(),
             sessao.query(Funcionario).count(),
         )

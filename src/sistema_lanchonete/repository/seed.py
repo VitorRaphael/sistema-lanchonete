@@ -6,7 +6,6 @@ from sistema_lanchonete.domain.categoria import Categoria
 from sistema_lanchonete.domain.combo_item import ComboItem
 from sistema_lanchonete.domain.enums import PerfilUsuario
 from sistema_lanchonete.domain.funcionario import Funcionario
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.domain.usuario import Usuario
 from sistema_lanchonete.repository.base import SessionLocal
@@ -16,7 +15,6 @@ from sistema_lanchonete.repository.preferencia_repository import (
     PreferenciaRepository,
 )
 
-TOTAL_MESAS = 60
 
 # Substituem o antigo usuário genérico "Gerente" (single-user bootstrap):
 # agora o primeiro boot já cria os dois operadores reais de turno do food
@@ -208,13 +206,6 @@ COMBOS = {
 }
 
 
-def seed_mesas(session: Session) -> None:
-    existentes = {m.numero for m in session.query(Mesa.numero).all()}
-    for numero in range(1, TOTAL_MESAS + 1):
-        if numero not in existentes:
-            session.add(Mesa(numero=numero))
-
-
 def seed_usuarios_turno(session: Session) -> None:
     # Sem PIN pessoal (§3.13, cascata unificada): o `Usuario` só existe pra
     # identificar QUEM está logando no dropdown da tela de login — a senha
@@ -356,7 +347,6 @@ def run_seed() -> None:
     with SessionLocal() as session:
         if bootstrap_ja_rodou(session):
             return
-        seed_mesas(session)
         seed_usuarios_turno(session)
         seed_funcionarios_turno(session)
         seed_cardapio(session)

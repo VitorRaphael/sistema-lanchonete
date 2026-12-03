@@ -18,7 +18,6 @@ from __future__ import annotations
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from sistema_lanchonete.ui.views.caixa_view import CaixaView
-from sistema_lanchonete.ui.views.mesas_view import MesasView
 from sistema_lanchonete.ui.widgets.flow_layout import FlowLayout
 from sistema_lanchonete.ui.widgets.layout_utils import limpar_layout
 
@@ -70,7 +69,7 @@ def test_widget_e_destruido_de_verdade(qapp, assentar):
 
 
 def test_manter_ao_final_preserva_o_espacador_fixo(qapp):
-    """`mesas_view` insere as comandas ativas ANTES de um `addStretch()` que
+    """Uma lista que insere linhas ANTES de um `addStretch()` que
     precisa continuar sendo o último item — por isso limpava com
     `while layout.count() > 1`. Sem este parâmetro, o helper genérico comeria o
     stretch e a lista passaria a esticar as linhas pela altura toda."""
@@ -160,19 +159,3 @@ def _widgets_do_layout(layout) -> set:
         if (item := layout.itemAt(indice)) is not None and item.widget() is not None
     }
 
-
-def test_mesas_view_nao_deixa_cartao_antigo_por_baixo_do_novo(qapp, comandas, mesa):
-    """A grade de mesas é reorganizada a cada troca de filtro (Todas / Livres /
-    Ocupadas / Fechando), que é o clique mais frequente da tela principal."""
-    view = MesasView(comandas)
-    view.carregar_mesas()
-    container = view._grade.parentWidget()
-    antes = _widgets_do_layout(view._grade)
-    assert antes, "a grade ficou vazia — o teste não provaria nada"
-
-    view.carregar_mesas()
-
-    ainda_na_arvore = {w for w in antes if w.parent() is container}
-    assert not ainda_na_arvore, (
-        f"{len(ainda_na_arvore)} cartão(ões) da leva anterior continuam filhos da grade."
-    )

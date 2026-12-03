@@ -3,8 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda, StatusMesa
-from sistema_lanchonete.domain.mesa import Mesa
+from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda
 from sistema_lanchonete.domain.pagamento import Pagamento
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.services.comanda_service import ComandaService
@@ -24,9 +23,9 @@ def comandas(uow, auth):
 
 
 @pytest.fixture
-def comanda(comandas, gerente, caixa_aberto, mesa):
+def comanda(comandas, gerente, caixa_aberto):
     """Comanda aberta na mesa 1, com gerente logado e caixa aberto."""
-    return comandas.abrir_por_mesa(mesa.id)
+    return comandas.abrir_balcao()
 
 
 @pytest.fixture
@@ -37,56 +36,6 @@ def refri(uow, categoria):
 
 
 # ----------------------------------------------------------------------
-# abrir_por_mesa
-# ----------------------------------------------------------------------
-
-
-def test_abrir_por_mesa_cria_comanda_aberta(comandas, gerente, caixa_aberto, mesa):
-    comanda = comandas.abrir_por_mesa(mesa.id)
-
-    assert comanda.id is not None
-    assert comanda.status is StatusComanda.ABERTA
-    assert comanda.mesa_id == mesa.id
-    assert comanda.usuario_id == gerente.id
-    assert comanda.caixa_id == caixa_aberto.id
-    assert isinstance(comanda.aberta_em, datetime)
-
-
-def test_abrir_por_mesa_e_idempotente(comandas, gerente, caixa_aberto, mesa):
-    primeira = comandas.abrir_por_mesa(mesa.id)
-    segunda = comandas.abrir_por_mesa(mesa.id)
-
-    assert segunda.id == primeira.id
-    assert len(comandas.uow.comandas.listar_todos()) == 1
-
-
-def test_abrir_por_mesa_cria_nova_apos_fechar_a_anterior(comandas, gerente, caixa_aberto, mesa, produto):
-    primeira = comandas.abrir_por_mesa(mesa.id)
-    comandas.lancar_item(primeira.id, produto.id, 1)
-    comandas.fechar(primeira.id, pin_gerente=PIN_GERENTE)
-
-    segunda = comandas.abrir_por_mesa(mesa.id)
-
-    assert segunda.id != primeira.id
-    assert segunda.status is StatusComanda.ABERTA
-
-
-def test_abrir_por_mesa_com_mesa_inexistente(comandas, gerente, caixa_aberto):
-    with pytest.raises(RecursoNaoEncontradoError):
-        comandas.abrir_por_mesa(4242)
-
-
-def test_abrir_por_mesa_sem_caixa_aberto(comandas, gerente, mesa):
-    with pytest.raises(RegraDeNegocioError):
-        comandas.abrir_por_mesa(mesa.id)
-
-
-def test_abrir_por_mesa_sem_ninguem_logado(comandas, caixa_aberto, mesa):
-    with pytest.raises(NaoAutorizadoError):
-        comandas.abrir_por_mesa(mesa.id)
-
-
-# ----------------------------------------------------------------------
 # abrir_balcao
 # ----------------------------------------------------------------------
 
@@ -94,7 +43,6 @@ def test_abrir_por_mesa_sem_ninguem_logado(comandas, caixa_aberto, mesa):
 def test_abrir_balcao_cria_comanda_sem_mesa(comandas, gerente, caixa_aberto):
     comanda = comandas.abrir_balcao()
 
-    assert comanda.mesa_id is None
     assert comanda.status is StatusComanda.ABERTA
     assert comanda.caixa_id == caixa_aberto.id
 
@@ -186,14 +134,6 @@ def test_lancar_item_congela_o_preco_do_momento(comandas, uow, comanda, produto)
 
     assert comandas.listar_itens(comanda.id)[0].preco_unit_congelado == Decimal("10.00")
     assert comandas.calcular_total(comanda.id) == Decimal("30.00")
-
-
-def test_lancar_item_ocupa_a_mesa(comandas, uow, comanda, mesa, produto):
-    assert mesa.status is StatusMesa.LIVRE
-
-    comandas.lancar_item(comanda.id, produto.id, 1)
-
-    assert uow.mesas.buscar_por_id(mesa.id).status is StatusMesa.OCUPADA
 
 
 def test_lancar_item_no_balcao_nao_quebra_sem_mesa(comandas, gerente, caixa_aberto, produto):
@@ -463,16 +403,6 @@ def test_o_total_a_pagar_e_a_soma_dos_itens_e_nada_mais(comandas, comanda, produ
 # ----------------------------------------------------------------------
 
 
-def test_fechar_libera_a_mesa(comandas, uow, comanda, mesa, produto):
-    comandas.lancar_item(comanda.id, produto.id, 1)
-
-    fechada = comandas.fechar(comanda.id, pin_gerente=PIN_GERENTE)
-
-    assert fechada.status is StatusComanda.FECHADA
-    assert isinstance(fechada.fechada_em, datetime)
-    assert uow.mesas.buscar_por_id(mesa.id).status is StatusMesa.LIVRE
-
-
 def test_fechar_comanda_de_balcao(comandas, gerente, caixa_aberto, produto):
     balcao = comandas.abrir_balcao()
     comandas.lancar_item(balcao.id, produto.id, 1)
@@ -548,7 +478,7 @@ def test_fechar_comanda_inexistente(comandas, gerente):
 
 
 def test_cancelar_derruba_os_itens_em_cascata(
-    comandas, uow, comanda, mesa, produto, refri, gerente
+    comandas, uow, comanda, produto, refri, gerente
 ):
     comandas.lancar_item(comanda.id, produto.id, 1)
     comandas.lancar_item(comanda.id, refri.id, 2)
@@ -566,7 +496,6 @@ def test_cancelar_derruba_os_itens_em_cascata(
     assert {i.cancelado_em for i in itens} == {cancelada.cancelada_em}
 
     assert comandas.calcular_total(comanda.id) == Decimal("0.00")
-    assert uow.mesas.buscar_por_id(mesa.id).status is StatusMesa.LIVRE
 
 
 def test_cancelar_preserva_o_motivo_do_item_ja_cancelado(comandas, uow, comanda, produto, refri):
@@ -644,16 +573,6 @@ def test_cancelar_comanda_inexistente(comandas, gerente):
 # ----------------------------------------------------------------------
 # Mesas independentes não interferem entre si
 # ----------------------------------------------------------------------
-
-
-def test_mesas_diferentes_tem_comandas_diferentes(comandas, uow, gerente, caixa_aberto, mesa):
-    outra_mesa = uow.mesas.salvar(Mesa(numero=2))
-
-    primeira = comandas.abrir_por_mesa(mesa.id)
-    segunda = comandas.abrir_por_mesa(outra_mesa.id)
-
-    assert primeira.id != segunda.id
-    assert segunda.mesa_id == outra_mesa.id
 
 
 def test_lancar_itens_tudo_ou_nada_com_terceiro_arquivado(comandas, comanda, produto, uow):

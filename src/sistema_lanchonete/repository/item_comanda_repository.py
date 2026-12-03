@@ -32,7 +32,7 @@ class ItemComandaRepository(Repository[ItemComanda]):
             .order_by(ItemComanda.cancelado_em)
             .options(
                 selectinload(ItemComanda.produto),
-                selectinload(ItemComanda.comanda).selectinload(Comanda.mesa),
+                selectinload(ItemComanda.comanda),
                 selectinload(ItemComanda.cancelado_por),
             )
         )

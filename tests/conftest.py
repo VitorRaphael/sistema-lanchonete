@@ -39,7 +39,6 @@ from sistema_lanchonete.domain.caixa import Caixa  # noqa: E402
 from sistema_lanchonete.domain.categoria import Categoria  # noqa: E402
 from sistema_lanchonete.domain.enums import PerfilUsuario  # noqa: E402
 from sistema_lanchonete.domain.impressora import Impressora  # noqa: E402
-from sistema_lanchonete.domain.mesa import Mesa  # noqa: E402
 from sistema_lanchonete.domain.produto import Produto  # noqa: E402
 from sistema_lanchonete.hardware.impressora_escpos import BlocoTexto, ErroDeImpressao  # noqa: E402
 from sistema_lanchonete.repository.base import DB_PATH, Base  # noqa: E402
@@ -140,11 +139,6 @@ def atendente(uow, auth, gerente):
 def funcionario(funcionarios, gerente):
     """Funcionario de atendimento (garçom), sem login — para vincular a `Comanda.atendente_id`."""
     return funcionarios.criar("Garçom", "Garçom")
-
-
-@pytest.fixture
-def mesa(uow):
-    return uow.mesas.salvar(Mesa(numero=1))
 
 
 @pytest.fixture

@@ -204,14 +204,14 @@ def test_a_tela_se_atualiza_depois_de_apagar(qapp, tela, funcionarios):
     assert tela._lista.count() == antes - 1
 
 
-def test_o_erro_do_service_aparece_na_tela(qapp, tela, funcionarios, mesa, caixa_aberto, uow, auth):
+def test_o_erro_do_service_aparece_na_tela(qapp, tela, funcionarios, caixa_aberto, uow, auth):
     """PIN certo e exclusão recusada por regra: a mensagem tem que chegar ao
     operador em vez de a tela ficar como se nada tivesse acontecido."""
     from sistema_lanchonete.services.comanda_service import ComandaService
 
     alvo = funcionarios.criar(NOME, "Entregador")
     comandas = ComandaService(uow, auth)
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.definir_atendente(comanda.id, alvo.id)
     tela.atualizar()
 

@@ -153,17 +153,17 @@ def pagamentos(uow, auth, comandas, funcionarios):
     return PagamentoService(uow, auth, comandas, funcionarios)
 
 
-def _vender(comandas, pagamentos, mesa, produto):
-    c = comandas.abrir_por_mesa(mesa.id)
+def _vender(comandas, pagamentos, produto):
+    c = comandas.abrir_balcao()
     comandas.lancar_item(c.id, produto.id, quantidade=1)
     pagamentos.registrar(c.id, FormaPagamento.DINHEIRO, Decimal("10.00"))
     return c
 
 
 def test_o_publicador_sobe_o_dia_e_nao_repete_o_que_nao_mudou(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     agora = datetime.now()
@@ -177,13 +177,13 @@ def test_o_publicador_sobe_o_dia_e_nao_repete_o_que_nao_mudou(
 
 
 def test_venda_nova_no_mesmo_dia_reenvia_o_documento_do_dia(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     pub.publicar(datetime.now())
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
 
     assert pub.publicar(datetime.now()) == 5  # o consumo não mudou, então não sobe de novo
     docs = [d for d in nuvem.da_colecao("restaurantes/loja/metricas") if d["tipo"] not in ("PAINEL", "COMPARATIVO", "EQUIPE")]
@@ -192,9 +192,9 @@ def test_venda_nova_no_mesmo_dia_reenvia_o_documento_do_dia(
 
 
 def test_sem_internet_nao_levanta_e_tenta_de_novo_no_ciclo_seguinte(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     pub = PublicadorDeMetricas(uow, ClienteQueRecusa(), "loja")
     assert pub.publicar(datetime.now()) == 0
 
@@ -236,10 +236,10 @@ def test_o_dia_continua_com_o_campo_dia():
 
 
 def test_semana_e_mes_sobem_com_os_totais_do_periodo(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
-    _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
 
@@ -252,9 +252,9 @@ def test_semana_e_mes_sobem_com_os_totais_do_periodo(
 
 
 def test_semana_e_mes_so_sao_refeitos_quando_um_dia_dentro_deles_muda(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     pub.publicar(datetime.now())
@@ -263,12 +263,12 @@ def test_semana_e_mes_so_sao_refeitos_quando_um_dia_dentro_deles_muda(
     assert pub.publicar(datetime.now()) == 0
     assert len(nuvem.envios) == antes  # nada mudou, nada subiu
 
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     assert pub.publicar(datetime.now()) == 5
 
 
 def test_falha_no_envio_do_periodo_tenta_de_novo_no_ciclo_seguinte(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
     class CaiNoPeriodo(ClienteDeMemoria):
         derrubar = True
@@ -280,7 +280,7 @@ def test_falha_no_envio_do_periodo_tenta_de_novo_no_ciclo_seguinte(
                 raise ErroDaNuvem("caiu")
             super().enviar(colecao, documento_id, documento)
 
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = CaiNoPeriodo()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     assert pub.publicar(datetime.now()) == 1  # só o dia
@@ -330,11 +330,11 @@ def test_turno_de_outro_dia_fica_de_fora():
     [("110.00", "EXATO", "0.00"), ("105.00", "FALTA", "-5.00"), ("130.00", "SOBRA", "20.00")],
 )
 def test_o_turno_fechado_sobe_com_a_conferencia_do_caixa_service(
-    uow, auth, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, contado, situacao, diferenca
+    uow, auth, comandas, pagamentos, produto, gerente, caixa_aberto, contado, situacao, diferenca
 ):
     from sistema_lanchonete.services.caixa_service import CaixaService
 
-    _vender(comandas, pagamentos, mesa, produto)  # R$ 10,00 em dinheiro
+    _vender(comandas, pagamentos, produto)  # R$ 10,00 em dinheiro
     CaixaService(uow, auth).fechar(caixa_aberto.id, Decimal(contado), Decimal("0.00"))
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
@@ -350,9 +350,9 @@ def test_o_turno_fechado_sobe_com_a_conferencia_do_caixa_service(
 
 
 def test_turno_ainda_aberto_nao_sobe(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
     (doc,) = [d for d in nuvem.da_colecao("restaurantes/loja/metricas") if d["tipo"] == "METRICA_DIA"]
@@ -363,9 +363,9 @@ def test_turno_ainda_aberto_nao_sobe(
 
 
 def test_documento_do_dia_leva_o_anterior_e_o_consultor(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
 
@@ -379,9 +379,9 @@ def test_documento_do_dia_leva_o_anterior_e_o_consultor(
 
 
 def test_o_painel_sobe_uma_vez_e_so_de_novo_se_mudar(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     pub.publicar(datetime.now())
@@ -402,9 +402,9 @@ def test_sem_nenhuma_venda_nao_sobe_painel_de_zeros(uow, gerente, caixa_aberto):
 
 
 def test_documento_do_dia_leva_o_ranking_de_produtos_e_categorias(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
 
@@ -419,9 +419,9 @@ def test_documento_do_dia_leva_o_ranking_de_produtos_e_categorias(
 
 
 def test_documento_do_dia_leva_as_horas_e_o_periodo_longo_leva_os_dias_da_semana(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
 
@@ -432,9 +432,9 @@ def test_documento_do_dia_leva_as_horas_e_o_periodo_longo_leva_os_dias_da_semana
 
 
 def test_documento_do_dia_leva_as_pessoas(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    venda = _vender(comandas, pagamentos, mesa, produto)
+    venda = _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
 
@@ -445,17 +445,17 @@ def test_documento_do_dia_leva_as_pessoas(
     assert doc["pessoas"]["consumo"] == []
 
 
-def _vender_com(comandas, pagamentos, mesa, produto, funcionario, uow):
-    comanda = _vender(comandas, pagamentos, mesa, produto)
+def _vender_com(comandas, pagamentos, produto, funcionario, uow):
+    comanda = _vender(comandas, pagamentos, produto)
     comanda.atendente_id = funcionario.id
     uow.commit()
     return comanda
 
 
 def test_tendencias_sobem_uma_vez_por_dia_e_quem_e_novo_fica_sem_base(
-    uow, comandas, pagamentos, mesa, produto, funcionario, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, funcionario, gerente, caixa_aberto
 ):
-    _vender_com(comandas, pagamentos, mesa, produto, funcionario, uow)
+    _vender_com(comandas, pagamentos, produto, funcionario, uow)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     pub.publicar(datetime.now())
@@ -472,20 +472,20 @@ def test_tendencias_sobem_uma_vez_por_dia_e_quem_e_novo_fica_sem_base(
 
 
 def test_tendencia_nao_sobe_para_quem_nao_vende_ha_mais_de_duas_semanas(
-    uow, comandas, pagamentos, mesa, produto, funcionario, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, funcionario, gerente, caixa_aberto
 ):
     from datetime import timedelta
 
-    _vender_com(comandas, pagamentos, mesa, produto, funcionario, uow)
+    _vender_com(comandas, pagamentos, produto, funcionario, uow)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now() + timedelta(days=20))
     assert ("restaurantes/loja/metricas", "tendencias") not in nuvem.documentos
 
 
 def test_tendencia_que_falha_no_envio_tenta_de_novo(
-    uow, comandas, pagamentos, mesa, produto, funcionario, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, funcionario, gerente, caixa_aberto
 ):
-    _vender_com(comandas, pagamentos, mesa, produto, funcionario, uow)
+    _vender_com(comandas, pagamentos, produto, funcionario, uow)
     pub = PublicadorDeMetricas(uow, ClienteQueRecusa(), "loja")
     pub.publicar(datetime.now())
     pub._cliente = ClienteDeMemoria()
@@ -533,9 +533,9 @@ def test_forma_pequena_nao_some_da_barra():
 
 
 def test_o_anterior_leva_a_perda_por_cancelamento(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     PublicadorDeMetricas(uow, nuvem, "loja").publicar(datetime.now())
     doc = nuvem.documentos[("restaurantes/loja/metricas", id_da_metrica(date.today()))]
@@ -543,11 +543,11 @@ def test_o_anterior_leva_a_perda_por_cancelamento(
 
 
 def test_o_painel_leva_o_nome_da_loja_e_sobe_de_novo_quando_ele_muda(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
     from sistema_lanchonete.domain.loja_config import LojaConfig
 
-    _vender(comandas, pagamentos, mesa, produto)
+    _vender(comandas, pagamentos, produto)
     nuvem = ClienteDeMemoria()
     pub = PublicadorDeMetricas(uow, nuvem, "loja")
     pub.publicar(datetime.now())
@@ -575,14 +575,14 @@ def test_periodo_corrente_nao_soma_venda_de_dia_futuro():
 
 
 def test_o_turno_fechado_leva_os_itens_vendidos_como_o_cupom_de_fechamento(
-    uow, auth, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, auth, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
     """"Ao verificar os fechamentos do caixa, todos os itens que saíram no dia"
     (2026-11-07): a mesma lista da seção ITENS VENDIDOS NO TURNO do cupom, por
     produto e preço praticado, com o subtotal já calculado pelo `CaixaService`."""
     from sistema_lanchonete.services.caixa_service import CaixaService
 
-    c = comandas.abrir_por_mesa(mesa.id)
+    c = comandas.abrir_balcao()
     comandas.lancar_item(c.id, produto.id, quantidade=3)
     pagamentos.registrar(c.id, FormaPagamento.DINHEIRO, Decimal("30.00"))
     servico = CaixaService(uow, auth)

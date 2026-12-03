@@ -70,7 +70,7 @@ class ContaParaPagamento:
     """
 
     comanda_id: int
-    mesa_numero: int | None
+    origem_comanda: str | None
     atendente_nome: str | None
     itens: list[LinhaDaConta]
     subtotal: Decimal
@@ -80,8 +80,8 @@ class ContaParaPagamento:
 
     @property
     def origem(self) -> str:
-        """"Mesa 12" ou "Balcão" — como a tela e o cupom chamam a conta."""
-        return "Balcão" if self.mesa_numero is None else f"Mesa {self.mesa_numero}"
+        """"Totem" ou "Balcão" — como a tela e o cupom chamam o pedido."""
+        return "Totem" if self.origem_comanda == "TOTEM" else "Balcão"
 
     def por_pessoa(self, pessoas: int) -> Decimal:
         """O "Por pessoa (N)" do rodapé da lista — só conta de dividir.
@@ -396,7 +396,7 @@ class PagamentoService:
         pago = self.calcular_total_pago(comanda_id)
         return ContaParaPagamento(
             comanda_id=comanda.id,
-            mesa_numero=comanda.mesa.numero if comanda.mesa else None,
+            origem_comanda=comanda.origem,
             atendente_nome=comanda.atendente.nome if comanda.atendente else None,
             itens=itens,
             subtotal=subtotal,

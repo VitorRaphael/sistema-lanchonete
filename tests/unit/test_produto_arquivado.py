@@ -176,12 +176,12 @@ def test_o_arquivado_sai_dos_kpis(cardapio, batata, lanches, uow, gerente, caixa
 
 
 def test_o_arquivado_nao_pode_ser_vendido(
-    cardapio, batata, uow, auth, gerente, caixa_aberto, mesa
+    cardapio, batata, uow, auth, gerente, caixa_aberto
 ):
     _vender(uow, gerente, caixa_aberto, batata)
     cardapio.arquivar_produto(batata.id)
     comandas = ComandaService(uow, auth)
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
 
     with pytest.raises(RegraDeNegocioError, match="foi excluído do cardápio"):
         comandas.lancar_item(comanda.id, batata.id, 1)

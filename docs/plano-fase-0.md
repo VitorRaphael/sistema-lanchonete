@@ -1,0 +1,39 @@
+# Plano da Fase 0 e da demo
+
+> Ponto de partida: commit `1b0ad01` (base do Sistema PDV com nome próprio).
+> Cada passo termina com a suíte verde e um commit.
+
+## Modelo do pedido: dois eixos
+
+O pedido (no código, ainda `Comanda`) tem **dois estados independentes**:
+
+| Eixo | Valores | Quem muda |
+|---|---|---|
+| **Dinheiro** (`status`) | `ABERTA` (= aguardando pagamento) → `FECHADA` (paga) ou `CANCELADA` | pagamento e cancelamento |
+| **Entrega** (`preparo`) | `SEM_PREPARO` · `EM_PREPARO` → `ENTREGUE` | "Marcar como entregue" e "Desfazer" |
+
+`FECHADA` e `CANCELADA` continuam terminais: o espelho da nuvem depende disso.
+Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
+
+## Passos
+
+- [x] **P0** Importar a base, trocar o nome do pacote, do comando e das pastas de dados.
+- [x] **P1** Tirar as mesas (domínio, serviços, telas, API, sementes, testes), a API do garçom e a oferta inteligente; ícone neutro.
+- [ ] **P2** Tirar o garçom, o funcionário e o consumo interno (assinatura, quitação, saldo devedor) e a oferta inteligente do totem.
+- [ ] **P3** Tema neutro, sem a logo e as cores de outra loja; marca vinda da configuração.
+- [ ] **P4** Produto com `tipo_atendimento` (`PRONTO`/`PREPARO_LOCAL`); pedido com o eixo da entrega.
+- [ ] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto.
+- [ ] **P6** Base de migração nova (um só schema inicial).
+- [ ] **P7** App mobile só com o totem: tema neutro, número em destaque, inatividade (30 s + 10 s), identificador e chave próprios.
+- [ ] **P8** Banco de demonstração com cardápio fictício de lanchonete.
+
+## Pendências anotadas no caminho
+- P5: recriar os testes de impressão do totem no fluxo novo (só imprime ao
+  receber; adicional embaixo do lanche; comanda de preparo só com os itens de
+  preparo) e o teste do aviso de pedido novo na fila (o antigo usava a API do garçom).
+- P7: recriar o teste que compara os textos de pareamento do caixa e do app.
+- Python fixado (o CI usa 3.12; o venv local é 3.14): decidir e congelar a versão do `.exe`.
+
+## Fora da demo
+Estoque (Fase 2), nuvem e app da dona (Fase 3), troca do nome `Comanda` → `Pedido`
+no código.

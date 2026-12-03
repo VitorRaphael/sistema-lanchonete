@@ -28,7 +28,7 @@ from pathlib import Path
 
 _RAIZ_SRC = str(Path(__file__).resolve().parents[2] / "src")
 
-# Escreve uma Mesa e trava antes do commit — a "queda de energia" acontece
+# Escreve uma Categoria e trava antes do commit — a "queda de energia" acontece
 # com a escrita só no journal, nunca efetivada.
 _SCRIPT_SEM_COMMIT = """
 import sys
@@ -36,13 +36,12 @@ sys.path.insert(0, {raiz_src!r})
 from pathlib import Path
 from sqlalchemy.orm import sessionmaker
 from sistema_lanchonete.domain import *  # noqa: F401,F403 - registra os mappers
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.repository.base import Base, get_engine
 
 engine = get_engine(Path({db_path!r}))
 Base.metadata.create_all(engine)
 session = sessionmaker(bind=engine)()
-session.add(Mesa(numero=99))
+session.add(Categoria(nome="99"))
 session.flush()  # escreve no arquivo/journal, mas não commita
 print("PRONTO", flush=True)
 import time
@@ -111,7 +110,7 @@ def test_escrita_sem_commit_e_desfeita_apos_queda(tmp_path):
         integridade = conexao.execute("PRAGMA integrity_check").fetchone()[0]
         assert integridade == "ok"
 
-        total = conexao.execute("SELECT COUNT(*) FROM mesas WHERE numero = 99").fetchone()[0]
+        total = conexao.execute("SELECT COUNT(*) FROM categorias WHERE nome = '99'").fetchone()[0]
         assert total == 0, "escrita sem commit sobreviveu à queda — não devia"
     finally:
         conexao.close()
@@ -127,7 +126,7 @@ def test_escrita_com_commit_sobrevive_a_queda(tmp_path):
         integridade = conexao.execute("PRAGMA integrity_check").fetchone()[0]
         assert integridade == "ok"
 
-        total = conexao.execute("SELECT COUNT(*) FROM mesas WHERE numero = 99").fetchone()[0]
+        total = conexao.execute("SELECT COUNT(*) FROM categorias WHERE nome = '99'").fetchone()[0]
         assert total == 1, "escrita commitada se perdeu na queda"
     finally:
         conexao.close()

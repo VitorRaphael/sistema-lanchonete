@@ -264,7 +264,7 @@ def test_o_arquivado_some_do_cardapio_e_do_lancamento(
 
 
 def test_o_arquivado_nao_pode_ser_lancado_nem_por_tela_velha(
-    cardapio, comandas, lanches, podrao, uow, gerente, caixa_aberto, mesa
+    cardapio, comandas, lanches, podrao, uow, gerente, caixa_aberto
 ):
     """O cinto do service, para o instantâneo de um modal já aberto.
 
@@ -277,7 +277,7 @@ def test_o_arquivado_nao_pode_ser_lancado_nem_por_tela_velha(
     )
     _vender(uow, gerente, caixa_aberto, produto)
     cardapio.excluir_subcategoria_em_cascata(podrao.id)
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
 
     with pytest.raises(RegraDeNegocioError, match="foi excluído do cardápio"):
         comandas.lancar_item(comanda.id, produto.id, 1)

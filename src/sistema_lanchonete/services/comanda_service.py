@@ -17,9 +17,8 @@ from sqlalchemy.exc import IntegrityError
 
 from sistema_lanchonete.domain.chave_idempotencia import ChaveIdempotencia
 from sistema_lanchonete.domain.comanda import Comanda
-from sistema_lanchonete.domain.enums import StatusComanda, StatusMesa
+from sistema_lanchonete.domain.enums import StatusComanda
 from sistema_lanchonete.domain.item_comanda import ItemComanda
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.domain.usuario import Usuario
 from sistema_lanchonete.repository.unit_of_work import UnitOfWork
@@ -145,8 +144,6 @@ class PainelDaComanda:
 
     comanda_id: int
     status: StatusComanda
-    # `None` na comanda de balcão.
-    mesa_numero: int | None
     # O instante do primeiro item lançado (`lancar_item` o regrava), e não o do
     # clique na mesa: é o "aberta há" do cabeçalho.
     aberta_em: datetime
@@ -167,8 +164,8 @@ class PainelDaComanda:
 
     @property
     def origem(self) -> str:
-        """"Mesa 12" ou "Balcão" — como a tela e o cupom chamam a conta."""
-        return "Balcão" if self.mesa_numero is None else f"Mesa {self.mesa_numero}"
+        """"Totem" ou "Balcão" — como a tela e o cupom chamam o pedido."""
+        return "Totem" if self.origem_comanda == "TOTEM" else "Balcão"
 
     @property
     def aberta(self) -> bool:
@@ -212,20 +209,6 @@ class ComandaService:
     # Abertura (porte de ComandaService.abrir / abrirBalcao)
     # ------------------------------------------------------------------
 
-    def abrir_por_mesa(self, mesa_id: int, *, confirmar: bool = True) -> Comanda:
-        """Abre a comanda da mesa, ou devolve a que já estiver aberta nela."""
-        mesa = self.uow.mesas.buscar_por_id(mesa_id)
-        if mesa is None:
-            raise RecursoNaoEncontradoError(f"Mesa não encontrada (código {mesa_id}).")
-
-        # Idempotência antes da exigência de caixa: devolver uma comanda que já
-        # existe não cria nada, e travar isso deixaria a mesa inacessível se o
-        # caixa fosse fechado com comanda em aberto.
-        existente = self.uow.comandas.buscar_aberta_por_mesa(mesa_id)
-        if existente is not None:
-            return existente
-
-        return self._criar(mesa_id=mesa_id) if confirmar else self._criar_sem_commit(mesa_id=mesa_id)
 
     def abrir_balcao(self) -> Comanda:
         """Abre uma comanda de balcão (sem mesa), reaproveitando uma vazia se houver."""
@@ -238,9 +221,9 @@ class ComandaService:
             if not self.uow.itens.existe_na_comanda(comanda.id):
                 return comanda
 
-        return self._criar(mesa_id=None)
+        return self._criar()
 
-    def _criar_sem_commit(self, mesa_id: int | None) -> Comanda:
+    def _criar_sem_commit(self) -> Comanda:
         # DIVERGÊNCIA do Java: aqui `Comanda.caixa_id` é NOT NULL, porque é o
         # vínculo que o fechamento de caixa usa para saber quais vendas são
         # dele. Sem caixa aberto não há onde pendurar a venda.
@@ -254,15 +237,14 @@ class ComandaService:
         comanda = Comanda(
             status=StatusComanda.ABERTA,
             aberta_em=datetime.now(),
-            mesa_id=mesa_id,
             usuario_id=usuario.id,
             caixa_id=caixa.id,
         )
         self.uow.comandas.salvar(comanda)
         return comanda
 
-    def _criar(self, mesa_id: int | None) -> Comanda:
-        comanda = self._criar_sem_commit(mesa_id=mesa_id)
+    def _criar(self) -> Comanda:
+        comanda = self._criar_sem_commit()
         self.uow.commit()
         return comanda
 
@@ -366,22 +348,7 @@ class ComandaService:
         self.buscar(comanda_id)
         return self.uow.itens.listar_por_comanda(comanda_id)
 
-    def listar_mesas(self) -> list[Mesa]:
-        """Mesas cadastradas, na ordem do número — usado pelo grid da tela inicial."""
-        return self.uow.mesas.listar_todos()
 
-    def comandas_em_uso_por_mesa(self) -> dict[int, Comanda]:
-        """A comanda em uso de cada mesa ocupada, indexada por `mesa_id`.
-
-        Companheiro de `listar_mesas` para a grade da tela inicial: com os dois,
-        a tela monta o salão inteiro em duas consultas. Antes ela procurava a
-        comanda aberta dentro de `mesa.comandas`, o que arrasta todo o histórico
-        da mesa do banco para a memória — um custo que cresce a cada semana de
-        operação, na tela mais usada do PDV (`REMASTERIZACAO-V1.md` §3.6).
-
-        Mesa sem comanda em uso simplesmente não aparece no dicionário.
-        """
-        return self.uow.comandas.listar_abertas_por_mesa()
 
     def painel_da_comanda(self, comanda_id: int) -> PainelDaComanda:
         """O instantâneo completo da tela da mesa (§9.27). Não grava nada.
@@ -412,7 +379,6 @@ class ComandaService:
         return PainelDaComanda(
             comanda_id=comanda.id,
             status=comanda.status,
-            mesa_numero=comanda.mesa.numero if comanda.mesa else None,
             aberta_em=comanda.aberta_em,
             atendente_id=atendente.id if atendente else None,
             atendente_nome=atendente.nome if atendente else None,
@@ -615,7 +581,6 @@ class ComandaService:
             comanda.aberta_em = agora
             self.uow.comandas.salvar(comanda)
 
-        self._ocupar_mesa(comanda)
         return lancados
 
     def previa(self, itens: Sequence[ItemParaLancar]) -> Previa:
@@ -677,7 +642,7 @@ class ComandaService:
     ) -> PedidoTotemCriado:
         """Cria um pedido do totem numa única transação, com número por turno e idempotência.
 
-        Sempre abre comanda nova (`origem="TOTEM"`, `mesa_id=None`). Em colisão
+        Sempre abre comanda nova (`origem="TOTEM"`). Em colisão
         concorrente no número do turno (`IntegrityError`), faz rollback explícito
         e tenta novamente até 3 vezes. Em colisão na chave de idempotência,
         devolve a comanda já gravada (ou 409 se a chave pertencer a outro escopo).
@@ -703,7 +668,6 @@ class ComandaService:
                 comanda = Comanda(
                     status=StatusComanda.ABERTA,
                     aberta_em=datetime.now(),
-                    mesa_id=None,
                     usuario_id=usuario.id,
                     caixa_id=caixa.id,
                     origem="TOTEM",
@@ -919,7 +883,6 @@ class ComandaService:
 
         # A baixa de estoque que o Java fazia aqui entra só na V2 (§5 do backlog).
 
-        self._liberar_mesa(comanda)
         if confirmar:
             self.uow.commit()
         return comanda
@@ -1017,7 +980,6 @@ class ComandaService:
         comanda.cancelado_por_id = gerente.id
         self.uow.comandas.salvar(comanda)
 
-        self._liberar_mesa(comanda)
         self.uow.commit()
         return comanda
 
@@ -1054,19 +1016,4 @@ class ComandaService:
             return None
         return texto.strip() or None
 
-    def _ocupar_mesa(self, comanda: Comanda) -> None:
-        """Mesa vira OCUPADA no primeiro item lançado (§3.4)."""
-        if comanda.mesa_id is None:
-            return
-        mesa = self.uow.mesas.buscar_por_id(comanda.mesa_id)
-        if mesa is not None and mesa.status is StatusMesa.LIVRE:
-            mesa.status = StatusMesa.OCUPADA
-            self.uow.mesas.salvar(mesa)
 
-    def _liberar_mesa(self, comanda: Comanda) -> None:
-        if comanda.mesa_id is None:
-            return
-        mesa = self.uow.mesas.buscar_por_id(comanda.mesa_id)
-        if mesa is not None and mesa.status is not StatusMesa.LIVRE:
-            mesa.status = StatusMesa.LIVRE
-            self.uow.mesas.salvar(mesa)

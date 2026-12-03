@@ -882,10 +882,11 @@ def test_resumo_cancelamentos_soma_o_mesmo_produto_cancelado_em_ocorrencias_sepa
 
 
 def test_resumo_cancelamentos_detalhado_traz_origem_horario_e_autorizacao(
-    uow, caixas, gerente, caixa_aberto, produto, mesa
+    uow, caixas, gerente, caixa_aberto, produto
 ):
     comanda_mesa = _nova_comanda(uow, caixa_aberto, gerente)
-    comanda_mesa.mesa_id = mesa.id
+    comanda_mesa.origem = "TOTEM"
+    comanda_mesa.numero_pedido = 1
     uow.comandas.salvar(comanda_mesa)
     _item_cancelado(
         uow, comanda_mesa, produto, gerente,
@@ -900,7 +901,7 @@ def test_resumo_cancelamentos_detalhado_traz_origem_horario_e_autorizacao(
     assert len(resumo.detalhado) == 2
     da_mesa = resumo.detalhado[0]
     assert da_mesa.quando == datetime(2026, 8, 20, 19, 42)
-    assert da_mesa.origem == "Mesa 01"
+    assert da_mesa.origem == "Totem T-001"
     assert da_mesa.produto_nome == produto.nome
     assert da_mesa.autorizado_por == "Gerente"
     assert da_mesa.motivo == "Desistência do cliente"

@@ -54,15 +54,10 @@ class Atalho:
     rotulo: str
 
 
-MESAS = Atalho("F1", "F1")
+PEDIDOS = Atalho("F1", "F1")
 PEDIDO_BALCAO = Atalho("F2", "F2")
 CAIXA = Atalho("F3", "F3")
 CENTRAL_DE_LOJA = Atalho("F4", "F4")
-ENVIAR_PARA_COZINHA = Atalho("F5", "F5")
-ADICIONAR_ITEM = Atalho("F6", "F6")
-GERAR_CONTA = Atalho("F7", "F7")
-FECHAR_MESA = Atalho("F8", "F8")
-TOTEM = Atalho("F9", "F9")
 VOLTAR = Atalho("Esc", "Esc")
 
 # A busca de mesa da grade: os dígitos e as duas teclas de confirmar (o Enter

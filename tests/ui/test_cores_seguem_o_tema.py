@@ -24,8 +24,6 @@ from PySide6.QtWidgets import QLabel, QWidget
 import sistema_lanchonete.ui as pacote_ui
 from sistema_lanchonete.ui.theme.controller import ThemeController
 from sistema_lanchonete.ui.views.caixa_view import CaixaView
-from sistema_lanchonete.ui.views.mesa_detalhe_view import MesaDetalheView
-from sistema_lanchonete.ui.views.mesas_view import MesasView
 
 RAIZ_UI = Path(pacote_ui.__file__).parent
 
@@ -79,16 +77,14 @@ def test_a_linha_de_erro_do_qss_global_acompanha_o_tema(qapp, tema):
     assert _cor(rotulo) != escuro, "a linha de erro continua com a cor do tema anterior"
 
 
-@pytest.mark.parametrize("tela", ["Mesas", "Caixa", "Detalhe da Mesa"])
+@pytest.mark.parametrize("tela", ["Caixa"])
 def test_a_linha_de_erro_das_telas_reais_acompanha_o_tema(
     qapp, tema, comandas, cardapio, caixas_service, impressao, pagamentos, tela
 ):
     """Nas telas montadas de verdade — é aqui que um `setStyleSheet` reaparecendo
     num `_label_erro` novo seria pego."""
     view = {
-        "Mesas": lambda: MesasView(comandas),
         "Caixa": lambda: CaixaView(caixas_service, impressao),
-        "Detalhe da Mesa": lambda: MesaDetalheView(comandas, cardapio, impressao, pagamentos),
     }[tela]()
     view.show()
     qapp.processEvents()

@@ -27,18 +27,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from sistema_lanchonete.domain.comanda import Comanda
 from sistema_lanchonete.domain.usuario import Usuario
 from sistema_lanchonete.services.auth_service import AuthService
 from sistema_lanchonete.services.caixa_service import CaixaService
 from sistema_lanchonete.services.cardapio_service import CardapioService
 from sistema_lanchonete.services.comanda_service import ComandaService
-from sistema_lanchonete.services.exceptions import (
-    AcessoNegadoError,
-    NaoAutorizadoError,
-    RecursoNaoEncontradoError,
-    RegraDeNegocioError,
-)
 from sistema_lanchonete.services.funcionario_service import FuncionarioService
 from sistema_lanchonete.services.impressao_service import ImpressaoService
 from sistema_lanchonete.services.pagamento_service import PagamentoService
@@ -49,16 +42,14 @@ from sistema_lanchonete.ui.widgets.molde_com_sombra import FOLGA_PX, MoldeComSom
 from sistema_lanchonete.ui.theme.logo import carregar_logo_scooby
 from sistema_lanchonete.ui.views.caixa_view import CaixaView
 from sistema_lanchonete.ui.views.cardapio_view import CardapioView
-from sistema_lanchonete.ui.views.mesa_detalhe_view import MesaDetalheView
 from sistema_lanchonete.ui.views.configuracoes_view import ConfiguracoesView
 from sistema_lanchonete.ui.views.funcionarios_view import FuncionariosView
 from sistema_lanchonete.ui.views.impressoras_view import ImpressorasView
 from sistema_lanchonete.ui.views.loja_hub_view import LojaHubView
 from sistema_lanchonete.ui.views.login_view import LoginView
-from sistema_lanchonete.ui.views.mesas_view import MesasView
 from sistema_lanchonete.ui.views.relatorios_view import RelatoriosView
-from sistema_lanchonete.ui.views.totem_view import TotemView
-from sistema_lanchonete.ui.widgets.aviso_impressao import AvisoDeImpressao, executar_impressao
+from sistema_lanchonete.ui.views.fila_view import FilaView
+from sistema_lanchonete.ui.widgets.aviso_impressao import AvisoDeImpressao
 from sistema_lanchonete.ui.widgets.pin_pad_dialog import PinPadDialog
 from sistema_lanchonete.ui.widgets.modais import executar_modal
 from sistema_lanchonete.ui.widgets.painel_pontilhado import PainelPontilhado
@@ -69,7 +60,7 @@ from sistema_lanchonete.ui.widgets.troca_senha_padrao_dialog import TrocaSenhaPa
 # _abrir_area_loja): só existem como card dentro do hub "Central de Loja"
 # (ver LojaHubView), sem atalho próprio na sidebar. O PIN é exigido a cada
 # acesso e tranca de novo assim que qualquer um deles é abandonado por fora
-# da área da Loja (ex.: clique direto em "Mesas"). "Configurações" entra aqui
+# da área da Loja (ex.: clique direto em "Pedidos"). "Configurações" entra aqui
 # porque é card do hub: abri-la e voltar não pode trancar a Loja (A1-01).
 _ROTULOS_LOJA = {"Loja", "Cardápio", "Impressoras", "Funcionários", "Relatórios", "Configurações"}
 
@@ -79,7 +70,6 @@ _ROTULOS_LOJA = {"Loja", "Cardápio", "Impressoras", "Funcionários", "Relatóri
 # de volta visível dentro da própria tela.
 _MODULOS_HUB = _ROTULOS_LOJA - {"Loja"}
 
-_ERROS_SERVICE = (RegraDeNegocioError, RecursoNaoEncontradoError, NaoAutorizadoError, AcessoNegadoError)
 
 
 LARGURA_SIDEBAR_PX = 252
@@ -158,8 +148,6 @@ class MainWindow(QMainWindow):
         layout_shell = QHBoxLayout(shell)
         layout_shell.setContentsMargins(6, 6, 0, 6)
         layout_shell.setSpacing(0)
-        # Guardados porque somem quando o operador ENTRA numa mesa (ver
-        # `_mostrar_pagina`): dentro da comanda só existe a comanda.
         self._sidebar = MoldeComSombra(self._montar_sidebar(), raio=18)
         self._sidebar.setFixedWidth(LARGURA_SIDEBAR_PX + 2 * FOLGA_PX)
         layout_shell.addWidget(self._sidebar)
@@ -173,24 +161,9 @@ class MainWindow(QMainWindow):
         coluna_direita.addWidget(self._barra_usuario)
         coluna_direita.addWidget(self._montar_barra_voltar_loja())
 
-        self._mesas_view = MesasView(comanda_service)
-        self._mesas_view.comanda_aberta.connect(self._abrir_comanda)
-        self._mesas_view.totem_aberto.connect(self._abrir_totem)
-
-        # A fila dos pedidos do totem (2026-12-01): tela cheia, como a da mesa.
-        # Ela mesma cobra e imprime; a janela só leva até ela e traz de volta.
-        self._totem_view = TotemView(comanda_service, self._pagamentos, self._impressao)
-        self._totem_view.voltar.connect(self._voltar_para_mesas)
-
-        self._mesa_detalhe_view = MesaDetalheView(
-            comanda_service, cardapio_service, self._impressao, self._pagamentos
-        )
-        self._mesa_detalhe_view.voltar.connect(self._voltar_para_mesas)
-        self._mesa_detalhe_view.comanda_cancelada.connect(self._ao_comanda_cancelada)
-        # O recebimento é um modal pequeno aberto pela própria comanda ("Fechar
-        # mesa"): quando a conta é quitada ele avisa aqui, e o shell imprime o
-        # recibo e volta para Mesas.
-        self._mesa_detalhe_view.pagamento_concluido.connect(self._ao_pagamento_concluido)
+        # A tela principal: a fila de pedidos do totem e do balcão, em cartões.
+        # Ela mesma cobra e imprime; a janela só leva até ela.
+        self._fila_view = FilaView(comanda_service, self._pagamentos, self._impressao)
 
         self._caixa_view = CaixaView(caixa_service, self._impressao)
         self._cardapio_view = CardapioView(cardapio_service)
@@ -214,9 +187,7 @@ class MainWindow(QMainWindow):
 
         self._paginas = QStackedWidget()
         for pagina in (
-            self._mesas_view,
-            self._mesa_detalhe_view,
-            self._totem_view,
+            self._fila_view,
             self._caixa_view,
             self._cardapio_view,
             self._funcionarios_view,
@@ -276,7 +247,7 @@ class MainWindow(QMainWindow):
         # Cada destino recarrega a própria página antes de mostrá-la, para
         # nunca exibir dado velho de quando o app ainda estava no login.
         self._destinos_nav = {
-            "Mesas": lambda: (self._mesas_view, self._mesas_view.carregar_mesas),
+            "Pedidos": lambda: (self._fila_view, self._fila_view.ao_entrar),
             "Caixa": lambda: (self._caixa_view, self._caixa_view.atualizar),
             # "Histórico de Fechamentos" foi tirado do menu de propósito: é
             # estrutura interna de auditoria, não deve aparecer navegável no
@@ -295,17 +266,17 @@ class MainWindow(QMainWindow):
 
         layout.addWidget(self._montar_rotulo_grupo("OPERAÇÃO"))
         layout.addSpacing(4)
-        for rotulo in ("Mesas", "Caixa"):
+        for rotulo in ("Pedidos", "Caixa"):
             botao = QPushButton(rotulo)
             botao.setProperty("variante", "nav")
             if rotulo == "Caixa":
                 # Caixa exige PIN de gerente a cada acesso (ver _abrir_caixa),
-                # então não passa pelo _navegar genérico como Mesas.
+                # então não passa pelo _navegar genérico como Pedidos.
                 botao.clicked.connect(self._abrir_caixa)
                 atalhos.atalho_no_botao(botao, atalhos.CAIXA, "Abre o Caixa (pede o PIN de gerente).")
             else:
                 botao.clicked.connect(lambda _checked=False, r=rotulo: self._navegar(r))
-                atalhos.atalho_no_botao(botao, atalhos.MESAS, "Volta para a grade de mesas.")
+                atalhos.atalho_no_botao(botao, atalhos.PEDIDOS, "Volta para a fila de pedidos.")
             layout.addWidget(botao)
             self._botoes_nav[rotulo] = botao
 
@@ -349,15 +320,14 @@ class MainWindow(QMainWindow):
         self._label_usuario = QLabel("")
         self._label_usuario.setProperty("variante", "fraco")
         # O nome do turno já está no cabeçalho de cada tela (a "pílula" da
-        # Central de Loja, o subtítulo de Mesas): a linha solta aqui em cima só
+        # Central de Loja, o subtítulo de Pedidos): a linha solta aqui em cima só
         # repetia. O texto continua sendo escrito, e o teste de identidade o lê.
         self._label_usuario.setVisible(False)
         barra.addWidget(self._label_usuario)
         barra.addStretch()
 
-        # Barra de status do shell. O recibo do cliente sai depois que a comanda
-        # fecha, e nesse instante a tela já voltou para Mesas — sem um lugar fixo
-        # aqui em cima, o operador nunca saberia se o cupom saiu ou não.
+        # Barra de status do shell: o resultado da última impressão fica aqui
+        # em cima, para o operador saber se o cupom saiu ou não.
         self._aviso_impressao = AvisoDeImpressao()
         barra.addWidget(self._aviso_impressao)
         return barra
@@ -390,35 +360,22 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _navegar(self, rotulo: str) -> None:
-        # A sidebar troca de página direto, sem passar pelo botão "← Mesas"
-        # da comanda — sem este desvio, o guard de itens pendentes (§
-        # MesaDetalheView.tentar_sair) nunca disparava para quem saía por aqui.
-        if self._paginas.currentWidget() is self._mesa_detalhe_view:
-            self._mesa_detalhe_view.tentar_sair(lambda: self._navegar_agora(rotulo))
-            return
         self._navegar_agora(rotulo)
 
     def _voltar_pelo_teclado(self) -> None:
         """Esc: um passo para trás, de onde quer que se esteja.
 
-        * Mesas — limpa a busca de mesa pelo teclado (ali não há para onde
-          voltar);
-        * comanda — o mesmo "← Mesas" do botão, com o aviso de itens pendentes;
-        * Totem — volta para Mesas;
+        * Pedidos — nada (é a tela principal);
         * módulo da Central de Loja (Cardápio, Impressoras…) — volta para a
           Central, sem pedir o PIN de novo (o mesmo "← Central de Loja");
-        * Central de Loja e Caixa — volta para Mesas (e as duas trancam, como
+        * Central de Loja e Caixa — volta para Pedidos (e as duas trancam, como
           em qualquer saída delas).
         """
         pagina = self._paginas.currentWidget()
-        if pagina is self._mesas_view:
-            self._mesas_view.limpar_busca()
-        elif pagina is self._mesa_detalhe_view:
-            self._mesa_detalhe_view.voltar_pelo_teclado()
-        elif pagina is self._totem_view:
-            self._voltar_para_mesas()
-        elif pagina is self._loja_hub_view or pagina is self._caixa_view:
-            self._navegar("Mesas")
+        if pagina is self._fila_view:
+            return
+        if pagina is self._loja_hub_view or pagina is self._caixa_view:
+            self._navegar("Pedidos")
         else:
             self._navegar_agora("Loja")
 
@@ -426,9 +383,6 @@ class MainWindow(QMainWindow):
         """Ponto de entrada comum para o botão "Central de Loja" da sidebar
         e para cada card do hub (ver `_ROTULOS_LOJA`) -- todos atrás do
         mesmo PIN de supervisor, exigido a cada acesso."""
-        if self._paginas.currentWidget() is self._mesa_detalhe_view:
-            self._mesa_detalhe_view.tentar_sair(lambda: self._abrir_area_loja(rotulo))
-            return
         if not self._loja_desbloqueada:
             # Reautenticação a cada acesso, não só na primeira vez: um PIN
             # digitado há uma hora não prova quem está com o mouse na mão
@@ -443,9 +397,6 @@ class MainWindow(QMainWindow):
         self._loja_desbloqueada = False
 
     def _abrir_caixa(self) -> None:
-        if self._paginas.currentWidget() is self._mesa_detalhe_view:
-            self._mesa_detalhe_view.tentar_sair(self._abrir_caixa)
-            return
         if not self._caixa_desbloqueada:
             # Reautenticação a cada acesso, mesmo raciocínio da Loja (ver
             # _abrir_area_loja): gaveta e histórico de fechamentos são dados
@@ -466,7 +417,7 @@ class MainWindow(QMainWindow):
         self._mostrar_pagina(pagina)
         self._barra_voltar_loja.setVisible(rotulo in _MODULOS_HUB)
         # Sair de um dos módulos administrativos sem passar pelo "← Voltar
-        # ao PDV" do hub (ex.: clicando direto em "Mesas" na sidebar) também
+        # ao PDV" do hub (ex.: clicando direto em "Pedidos" na sidebar) também
         # tranca a Loja — o PIN nunca deve valer para a próxima entrada.
         if rotulo in _ROTULOS_LOJA:
             # Só "Central de Loja" tem botão próprio na sidebar (ver
@@ -477,105 +428,34 @@ class MainWindow(QMainWindow):
         else:
             self._trancar_loja()
             # Mesma lógica pro Caixa: só continua destravado enquanto o
-            # próprio Caixa está na tela. Sair pra Mesas (ou qualquer outro
+            # próprio Caixa está na tela. Sair pra Pedidos (ou qualquer outro
             # destino) exige o PIN de novo na próxima entrada.
             if rotulo != "Caixa":
                 self._trancar_caixa()
             self._marcar_nav_ativo(rotulo)
 
     def _mostrar_pagina(self, pagina: QWidget) -> None:
-        # "Entrar" na mesa: a comanda ocupa a janela inteira, sem o menu da
-        # esquerda nem a barra de usuário. A saída é o "← Mesas" dela.
-        # A tela do Totem segue o mesmo desenho.
-        dentro_da_mesa = pagina is self._mesa_detalhe_view or pagina is self._totem_view
-        self._sidebar.setVisible(not dentro_da_mesa)
-        self._barra_usuario.setVisible(not dentro_da_mesa)
         self._paginas.setCurrentWidget(pagina)
 
     def _marcar_nav_ativo(self, rotulo: str | None) -> None:
         for nome, botao in self._botoes_nav.items():
             aplicar_propriedade(botao, "ativo", "true" if nome == rotulo else "false")
 
-    def _abrir_comanda(self, comanda: Comanda) -> None:
-        self._mesa_detalhe_view.carregar_comanda(comanda)
-        self._mostrar_pagina(self._mesa_detalhe_view)
-        # Comanda é uma tela de detalhe, alcançada a partir de Mesas — não
-        # tem item próprio na sidebar, então nenhum botão de nav fica aceso.
-        self._marcar_nav_ativo(None)
-
-    def _abrir_totem(self) -> None:
-        self._totem_view.ao_entrar()
-        self._mostrar_pagina(self._totem_view)
-        self._marcar_nav_ativo(None)
-
-    def _voltar_para_mesas(self) -> None:
-        self._navegar("Mesas")
-
-    def _ao_pedido_do_celular(self, comanda_id: int) -> None:
-        """Chegou pedido pelo app do atendente: a tela aberta se atualiza sozinha.
+    def _ao_pedido_do_celular(self, _comanda_id: int) -> None:
+        """Chegou pedido do totem: a fila se atualiza sozinha, se estiver na tela.
 
         Já roda na thread do Qt: o sinal vem da `PonteDoServidor`, que
         enfileira a entrega e junta rajada (ver o cabeçalho dela).
 
-        Só a página **visível** recarrega. As outras não precisam: toda
-        navegação da sidebar já recarrega a tela de destino, então marcar
-        pendência aqui seria uma segunda verdade sobre a mesma recarga.
-
         Quando a Session do PDV não pode ser renovada (o operador está no meio
         de um gesto com gravação pendente), nada é feito: recarregar leria os
-        dados velhos e daria a impressão de que o pedido do celular sumiu, que
-        é pior do que a tela simplesmente não mexer. Ver `renovar_leitura`.
+        dados velhos e daria a impressão de que o pedido sumiu, que é pior do
+        que a tela simplesmente não mexer. Ver `renovar_leitura`.
         """
         if not self._comandas.uow.renovar_leitura():
             return
-
-        pagina = self._paginas.currentWidget()
-        if pagina is self._mesas_view:
-            self._mesas_view.carregar_mesas()
-        elif pagina is self._totem_view:
-            # Pedido novo do totem entra na fila sem ninguém recarregar nada.
-            self._totem_view.carregar()
-        elif pagina is self._mesa_detalhe_view and (
-            self._mesa_detalhe_view.comanda_id == comanda_id
-        ):
-            # Só a comanda que mudou. Recarregar a tela de detalhe de OUTRA
-            # mesa por causa de um pedido que não é dela tiraria a seleção e o
-            # rolamento de quem está trabalhando nela.
-            self._mesa_detalhe_view.atualizar()
-
-    def _ao_comanda_cancelada(self, _comanda_id: int) -> None:
-        # Comanda cancelada não tem mais nada a mostrar nesta tela — e a
-        # mesa que ela ocupava acabou de ser liberada (ComandaService.cancelar
-        # libera a mesa antes de emitir o sinal), então a grade de Mesas
-        # precisa recarregar para refletir isso.
-        self._voltar_para_mesas()
-
-    def _ao_pagamento_concluido(self, comanda_id: int) -> None:
-        """Conta quitada: o comprovante sai, a mesa some do salão e a grade recarrega.
-
-        A impressão é obrigatória. Ela sai daqui, e não do `PagamentoDialog`,
-        porque o aviso do shell é o que continua visível depois de voltar para
-        Mesas.
-        """
-        self._imprimir_recibo(comanda_id)
-        self._voltar_para_mesas()
-
-    def _imprimir_recibo(self, comanda_id: int) -> None:
-        """Recibo do cliente, disparado assim que o pagamento fecha a comanda.
-
-        Roda depois de `PagamentoService.registrar` ter feito commit: o dinheiro
-        já entrou. Por isso nada aqui pode escapar como exceção — nem falha de
-        impressora (que volta em `ResultadoImpressao`) nem erro de negócio.
-        """
-        try:
-            resultados = executar_impressao(lambda: self._impressao.imprimir_ao_quitar(comanda_id))
-        except _ERROS_SERVICE as erro:
-            self._aviso_impressao.mostrar_falha(f"Recibo não impresso: {erro}")
-            return
-        if len(resultados) == 1:
-            self._aviso_impressao.mostrar_um(resultados[0], contexto="Recibo do cliente")
-        else:
-            self._aviso_impressao.mostrar(resultados)
+        if self._paginas.currentWidget() is self._fila_view:
+            self._fila_view.carregar()
 
     # ------------------------------------------------------------------
     # Sessão
@@ -591,7 +471,6 @@ class MainWindow(QMainWindow):
         clique na sidebar. Consumidor novo entra AQUI, não num segundo cálculo.
         """
         self._label_usuario.setText(rotulo)
-        self._mesas_view.definir_identidade(rotulo)
         maiusculo = rotulo.upper()
         self._loja_hub_view.definir_usuario(maiusculo)
         self._impressoras_view.definir_usuario(maiusculo)
@@ -617,12 +496,9 @@ class MainWindow(QMainWindow):
         # fazer com o cupom de outro turno.
         self._aviso_impressao.limpar()
         self._pilha_raiz.setCurrentIndex(1)
-        self._navegar("Mesas")
+        self._navegar("Pedidos")
 
     def _deslogar(self) -> None:
-        if self._paginas.currentWidget() is self._mesa_detalhe_view:
-            self._mesa_detalhe_view.tentar_sair(self._deslogar_agora)
-            return
         self._deslogar_agora()
 
     def _deslogar_agora(self) -> None:

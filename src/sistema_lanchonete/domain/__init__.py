@@ -10,7 +10,6 @@ from sistema_lanchonete.domain.funcionario import Funcionario
 from sistema_lanchonete.domain.impressora import Impressora
 from sistema_lanchonete.domain.item_comanda import ItemComanda
 from sistema_lanchonete.domain.loja_config import LojaConfig
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.movimento_caixa import MovimentoCaixa
 from sistema_lanchonete.domain.pagamento import Pagamento
 from sistema_lanchonete.domain.pedido_remoto import PedidoRemoto
@@ -45,7 +44,6 @@ __all__ = [
     "Impressora",
     "ItemComanda",
     "LojaConfig",
-    "Mesa",
     "MovimentoCaixa",
     "Pagamento",
     "PedidoRemoto",

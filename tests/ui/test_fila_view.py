@@ -18,9 +18,9 @@ from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda
 from sistema_lanchonete.services.comanda_service import ItemParaLancar
 from sistema_lanchonete.ui.formatacao import formatar_reais
 from sistema_lanchonete.ui.views.cancelamento_dialog import CancelamentoDialog
-from sistema_lanchonete.ui.views.totem_view import COLUNAS_DA_GRADE, TotemView
+from sistema_lanchonete.ui.views.fila_view import COLUNAS_DA_GRADE, FilaView
 from sistema_lanchonete.ui.widgets.pedido_totem_dialog import PedidoTotemDialog
-from tests.ui.test_mesa_detalhe_view import _autorizar, _pagar, respondendo
+from tests.ui.ajudantes_de_modal import autorizar as _autorizar, pagar as _pagar, respondendo
 
 
 def _pedido(comandas, produto, quantidade=1, nome="Ana", consumo="LOCAL"):
@@ -34,7 +34,7 @@ def _pedido(comandas, produto, quantidade=1, nome="Ana", consumo="LOCAL"):
 
 @pytest.fixture
 def tela(qapp, comandas, pagamentos, impressao, gerente, caixa_aberto):
-    view = TotemView(comandas, pagamentos, impressao)
+    view = FilaView(comandas, pagamentos, impressao)
     yield view
     view.deleteLater()
 

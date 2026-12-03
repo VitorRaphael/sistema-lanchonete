@@ -22,6 +22,7 @@ from sistema_lanchonete.repository.base import Base
 from sistema_lanchonete.repository.unit_of_work import UnitOfWork
 from sistema_lanchonete.services.auth_service import AuthService
 from sistema_lanchonete.services.caixa_service import CaixaService
+from sistema_lanchonete.services.comanda_service import ComandaService
 from sistema_lanchonete.services.pareamento_service import Papel, PareamentoService
 
 
@@ -226,7 +227,6 @@ def test_criar_pedido_totem_bate_com_previa_cria_comandas_novas_e_numera_por_tur
     api, cabecalho_totem, caixa_aberto, produtos, uow, gerente
 ):
     import uuid
-    from sistema_lanchonete.services.comanda_service import ComandaService
 
     p1, p2, _, _ = produtos
     itens = [
@@ -266,7 +266,6 @@ def test_criar_pedido_totem_bate_com_previa_cria_comandas_novas_e_numera_por_tur
 
     c1 = uow.comandas.buscar_por_id(r1.json()["comanda_id"])
     assert c1.origem == "TOTEM"
-    assert c1.mesa_id is None
     assert c1.numero_pedido == 1
 
     # Fecha o caixa atual (ignorando comandas abertas) e abre novo turno → volta para T-001
@@ -339,11 +338,8 @@ def test_pedido_totem_falha_no_ultimo_item_nao_grava_comanda_item_nem_chave(
     assert uow.idempotencia.buscar_por_chave(chave) is None
 
 
-def test_pedido_totem_sem_caixa_409_e_chave_invalida_422_e_reuso_escopo_409(
-    api, cabecalho_totem, cabecalho_atendente, produtos, uow, gerente
-):
+def test_pedido_totem_sem_caixa_409_e_chave_invalida_422(api, cabecalho_totem, produtos):
     import uuid
-    from sistema_lanchonete.domain.mesa import Mesa
 
     p1, *_ = produtos
     sem_caixa = api.post(
@@ -360,29 +356,6 @@ def test_pedido_totem_sem_caixa_409_e_chave_invalida_422_e_reuso_escopo_409(
         json={"chave": "nao-e-uuid4", "itens": [{"produto_id": p1.id, "quantidade": 1}]},
     )
     assert invalida.status_code == 422
-
-    # Abre caixa e grava chave no escopo PEDIDO (atendente), depois tenta reusar no totem → 409
-    auth = AuthService(uow)
-    auth.assumir_operador_do_turno(gerente)
-    CaixaService(uow, auth).abrir(Decimal("50.00"))
-    mesa = uow.mesas.salvar(Mesa(numero=1))
-    uow.commit()
-
-    chave = str(uuid.uuid4())
-    r_atend = api.post(
-        "/api/v1/pedidos",
-        headers=cabecalho_atendente,
-        json={"chave": chave, "mesa_id": mesa.id, "itens": [{"produto_id": p1.id, "quantidade": 1}]},
-    )
-    assert r_atend.status_code == 201
-
-    r_totem = api.post(
-        "/api/v1/totem/pedidos",
-        headers=cabecalho_totem,
-        json={"chave": chave, "itens": [{"produto_id": p1.id, "quantidade": 1}]},
-    )
-    assert r_totem.status_code == 409
-    assert r_totem.json()["mensagem"] == "Esta chave já foi usada em outra operação."
 
 
 def test_pedido_totem_concorrencia_em_arquivo_temporario_gera_numeros_distintos(tmp_path):
@@ -513,85 +486,9 @@ def test_pedido_totem_reenvio_nao_reimprime_via_do_cliente(
     assert vias.call_count == 1
 
 
-def test_totem_cozinha_so_imprime_ao_quitar_e_nao_na_criacao_nem_no_parcial(
-    cabecalho_totem, cabecalho_atendente, caixa_aberto, produtos, impressora_padrao, uow
-):
-    """T6: TOTEM não imprime produção na criação nem no parcial; imprime produção + recibo ao quitar."""
-    import uuid
-    from unittest.mock import MagicMock
-    from sistema_lanchonete.services.impressao_service import ImpressaoService, ResultadoImpressao
-
-    p1, *_ = produtos
-    envios: list[str] = []
-
-    @contextmanager
-    def driver_gravador(_parametros):
-        class _Driver:
-            def imprimir(self, documento):
-                envios.append("\n".join(b.texto for b in documento))
-
-        yield _Driver()
-
-    @contextmanager
-    def abrir_contexto():
-        contexto = montar(uow)
-        object.__setattr__(
-            contexto,
-            "impressao",
-            ImpressaoService(uow, contexto.auth, abrir_driver=driver_gravador),
-        )
-        yield contexto
-
-    with TestClient(criar_app(abrir_contexto), raise_server_exceptions=False) as cliente:
-        # 1. Criação do pedido no totem: sai SÓ a via do cliente; nada na cozinha
-        r_cria = cliente.post(
-            "/api/v1/totem/pedidos",
-            headers=cabecalho_totem,
-            json={"chave": str(uuid.uuid4()), "itens": [{"produto_id": p1.id, "quantidade": 1}]},
-        )
-        assert r_cria.status_code == 201
-        comanda_id = r_cria.json()["comanda_id"]
-        assert len(envios) == 1
-        assert "PAGUE NO CAIXA" in envios[0]
-        itens_apos_criacao = uow.itens.listar_por_comanda(comanda_id)
-        assert all(i.impresso_em is None for i in itens_apos_criacao)
-
-        # 2. Pede a conta e paga PARCIAL (10 de 19): ainda não imprime produção nem recibo
-        assert (
-            cliente.post(
-                f"/api/v1/comandas/{comanda_id}/fechar-conta", headers=cabecalho_atendente
-            ).status_code
-            == 200
-        )
-        envios.clear()
-        r_parcial = cliente.post(
-            f"/api/v1/comandas/{comanda_id}/pagamentos",
-            headers=cabecalho_atendente,
-            json={"forma": "PIX", "valor": "10.00"},
-        )
-        assert r_parcial.status_code == 201
-        assert r_parcial.json()["comanda_fechada"] is False
-        assert envios == []
-        assert all(i.impresso_em is None for i in uow.itens.listar_por_comanda(comanda_id))
-
-        # 3. Quita o restante (9.00): sai PRODUÇÃO para a cozinha + RECIBO
-        r_quita = cliente.post(
-            f"/api/v1/comandas/{comanda_id}/pagamentos",
-            headers=cabecalho_atendente,
-            json={"forma": "PIX", "valor": "9.00"},
-        )
-        assert r_quita.status_code == 201
-        assert r_quita.json()["comanda_fechada"] is True
-        assert len(envios) == 2
-        assert any("RELATÓRIO DE PRODUÇÃO" in doc for doc in envios)
-        assert any("RECIBO" in doc or "RELATÓRIO DE CONSUMO" in doc for doc in envios)
-        assert all(i.impresso_em is not None for i in uow.itens.listar_por_comanda(comanda_id))
-
-
 def test_comanda_normal_ao_quitar_imprime_somente_recibo(uow, gerente, caixa_aberto, produtos, impressora_padrao):
     """T6: comanda sem origem='TOTEM' continua imprimindo só o recibo ao quitar."""
     from unittest.mock import MagicMock
-    from sistema_lanchonete.services.comanda_service import ComandaService
     from sistema_lanchonete.services.impressao_service import ImpressaoService, ResultadoImpressao
 
     p1, *_ = produtos

@@ -26,7 +26,6 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import sistema_lanchonete
 from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.services.assinatura import ler_assinatura
 from sistema_lanchonete.ui.theme.controller import ThemeController
@@ -45,8 +44,7 @@ def conta(uow, comandas, gerente, caixa_aberto, categoria, garcom):
     """A mesa 12 do mockup, aberta: 2 x R$ 30,00 = R$ 60,00 (o exemplo do Vitor:
     paga 30 de 60 e o modal mostra o restante)."""
     lanche = uow.produtos.salvar(Produto(nome="Artesanal", preco=Decimal("30.00"), categoria_id=categoria.id))
-    mesa = uow.mesas.salvar(Mesa(numero=12))
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, lanche.id, 2)
     comandas.definir_atendente(comanda.id, garcom.id)
     return comanda
@@ -74,7 +72,7 @@ def _digitar(modal: PagamentoDialog, valor: str, forma: FormaPagamento = FormaPa
 
 
 def test_o_modal_mostra_valor_total_e_valor_restante(modal):
-    assert modal._titulo.text() == "Fechar Mesa 12"
+    assert modal._titulo.text() == "Fechar Balcão"
     assert modal._valor_total.text() == "R$ 60,00"
     assert modal._valor_restante.text() == "R$ 60,00"
     assert not modal._linha_recebido.isVisibleTo(modal), "sem pagamento não há 'Já recebido'"

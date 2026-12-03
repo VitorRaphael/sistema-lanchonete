@@ -19,7 +19,6 @@ class Comanda(Base):
     fechada_em: Mapped[datetime | None] = mapped_column(DateTime)
     cancelada_em: Mapped[datetime | None] = mapped_column(DateTime)
     motivo_cancelamento: Mapped[str | None] = mapped_column(String(500))
-    mesa_id: Mapped[int | None] = mapped_column(ForeignKey("mesas.id"), index=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), nullable=False, index=True)
     cancelado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
     atendente_id: Mapped[int | None] = mapped_column(ForeignKey("funcionarios.id"), index=True)
@@ -36,7 +35,6 @@ class Comanda(Base):
             return None
         return f"T-{self.numero_pedido:03d}"
 
-    mesa: Mapped["Mesa | None"] = relationship(back_populates="comandas")
     usuario: Mapped["Usuario"] = relationship(
         foreign_keys=[usuario_id], back_populates="comandas"
     )

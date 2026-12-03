@@ -28,8 +28,8 @@ from sqlalchemy.orm import sessionmaker
 
 from sistema_lanchonete.domain import *  # noqa: F401,F403 - registra os mappers
 from sistema_lanchonete.domain.caixa import Caixa
+from sistema_lanchonete.domain.categoria import Categoria
 from sistema_lanchonete.domain.enums import PerfilUsuario, StatusCaixa
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.repository import backup
 from sistema_lanchonete.repository.base import Base, get_engine
 from sistema_lanchonete.repository.unit_of_work import UnitOfWork
@@ -55,11 +55,11 @@ def _arquivo_wal(sessao) -> Path:
     return Path(str(backup.caminho_do_banco(sessao)) + "-wal")
 
 
-def _mesas_no_arquivo(caminho: Path) -> list[int]:
+def _categorias_no_arquivo(caminho: Path) -> list[int]:
     """Lê um `.db` por fora, com o sqlite3 cru — como quem abriu o backup depois."""
     conexao = sqlite3.connect(str(caminho))
     try:
-        return [linha[0] for linha in conexao.execute("SELECT numero FROM mesas ORDER BY numero")]
+        return [int(linha[0]) for linha in conexao.execute("SELECT nome FROM categorias ORDER BY CAST(nome AS INTEGER)")]
     finally:
         conexao.close()
 
@@ -98,11 +98,11 @@ def test_backup_leva_a_venda_que_ainda_esta_no_wal(banco_em_arquivo):
     com o pendrive e o app aberto, traz o banco de ontem. O `VACUUM INTO` tem
     que trazer a venda de hoje junto.
     """
-    banco_em_arquivo.add(Mesa(numero=1))  # o "banco de ontem"
+    banco_em_arquivo.add(Categoria(nome="1"))  # o "banco de ontem"
     banco_em_arquivo.commit()
     backup.consolidar_wal(banco_em_arquivo)
 
-    banco_em_arquivo.add(Mesa(numero=42))  # a venda de agora
+    banco_em_arquivo.add(Categoria(nome="42"))  # a venda de agora
     banco_em_arquivo.commit()
     assert _arquivo_wal(banco_em_arquivo).stat().st_size > 0, (
         "a venda já saiu do WAL sozinha — o teste não estaria provando nada"
@@ -112,15 +112,15 @@ def test_backup_leva_a_venda_que_ainda_esta_no_wal(banco_em_arquivo):
     copia_ingenua.write_bytes(backup.caminho_do_banco(banco_em_arquivo).read_bytes())
     destino = backup.fazer_backup(origem=banco_em_arquivo)
 
-    assert _mesas_no_arquivo(copia_ingenua) == [1], (
+    assert _categorias_no_arquivo(copia_ingenua) == [1], (
         "a cópia crua do .db pegou a venda — o WAL não estava sendo exercitado"
     )
-    assert _mesas_no_arquivo(destino) == [1, 42]
+    assert _categorias_no_arquivo(destino) == [1, 42]
 
 
 def test_backup_e_um_arquivo_unico_e_integro(banco_em_arquivo):
     """Sem `-wal` nem `-shm` do lado: é isso que torna o pendrive seguro."""
-    banco_em_arquivo.add_all([Mesa(numero=n) for n in (1, 2, 3)])
+    banco_em_arquivo.add_all([Categoria(nome=str(n)) for n in (1, 2, 3)])
     banco_em_arquivo.commit()
 
     destino = backup.fazer_backup(origem=banco_em_arquivo)
@@ -133,7 +133,7 @@ def test_backup_e_um_arquivo_unico_e_integro(banco_em_arquivo):
         assert conexao.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     finally:
         conexao.close()
-    assert _mesas_no_arquivo(destino) == [1, 2, 3]
+    assert _categorias_no_arquivo(destino) == [1, 2, 3]
 
 
 def test_backup_nunca_sobrescreve_backup(banco_em_arquivo, tmp_path):
@@ -169,14 +169,14 @@ def test_banco_de_memoria_nao_escreve_backup_nenhum(uow):
 
 def test_consolidar_wal_esvazia_o_arquivo_auxiliar(banco_em_arquivo):
     """Depois disto, o `.db` sozinho já está completo — é o que roda ao fechar o app."""
-    banco_em_arquivo.add(Mesa(numero=7))
+    banco_em_arquivo.add(Categoria(nome="7"))
     banco_em_arquivo.commit()
     assert _arquivo_wal(banco_em_arquivo).stat().st_size > 0
 
     assert backup.consolidar_wal(banco_em_arquivo) is True
 
     assert _arquivo_wal(banco_em_arquivo).stat().st_size == 0
-    assert 7 in _mesas_no_arquivo(backup.caminho_do_banco(banco_em_arquivo))
+    assert 7 in _categorias_no_arquivo(backup.caminho_do_banco(banco_em_arquivo))
 
 
 # ----------------------------------------------------------------------

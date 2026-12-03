@@ -28,8 +28,8 @@ def comandas(uow, auth):
 
 
 @pytest.fixture
-def comanda(comandas, gerente, caixa_aberto, mesa):
-    return comandas.abrir_por_mesa(mesa.id)
+def comanda(comandas, gerente, caixa_aberto):
+    return comandas.abrir_balcao()
 
 
 @pytest.fixture

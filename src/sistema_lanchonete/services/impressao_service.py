@@ -1181,7 +1181,7 @@ class ImpressaoService:
                 local_rodape,
                 recibo.permanencia(comanda.aberta_em, agora),
                 largura,
-                despedida="Pague na mesa ou no caixa",
+                despedida="Pague no caixa",
             )
         )
         if comanda.origem == "TOTEM":
@@ -1601,15 +1601,12 @@ class ImpressaoService:
 
     @staticmethod
     def _destino_da_comanda(comanda: Comanda) -> str:
-        """'MESA 12', 'TOTEM T-017' ou 'BALCÃO' — para onde o pedido vai.
+        """'TOTEM T-017' ou 'BALCÃO' — de onde o pedido veio.
 
         Sem dois-pontos porque quem a usa é o rodapé do cupom do cliente, que
         já a prefixa com "LOCAL: " — o cupom de produção, que precisa do
         rótulo pontuado, usa `_destino_rotulado`.
         """
-        mesa = getattr(comanda, "mesa", None)
-        if mesa is not None:
-            return f"MESA {mesa.numero}"
         if getattr(comanda, "origem", None) == "TOTEM":
             numero = getattr(comanda, "numero_totem", None) or f"T-{comanda.id:03d}"
             return f"TOTEM {numero}"

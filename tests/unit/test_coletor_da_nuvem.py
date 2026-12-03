@@ -35,16 +35,16 @@ def coletor(uow):
     return ColetorDaNuvem(uow)
 
 
-def _venda_fechada(comandas, pagamentos, mesa, produto):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+def _venda_fechada(comandas, pagamentos, produto):
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=1)
     pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, Decimal("10.00"))
     return comanda
 
 
-def test_a_comanda_aberta_nao_sobe(coletor, comandas, mesa, produto, gerente, caixa_aberto, uow):
+def test_a_comanda_aberta_nao_sobe(coletor, comandas, produto, gerente, caixa_aberto, uow):
     """Estado vivo na nuvem criaria duas verdades sobre o mesmo dinheiro."""
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=2)
 
     assert coletor.varrer() == 0
@@ -52,10 +52,10 @@ def test_a_comanda_aberta_nao_sobe(coletor, comandas, mesa, produto, gerente, ca
 
 
 def test_a_comanda_com_pagamento_parcial_nao_sobe(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
     """Pagou uma parte, mas o cliente ainda pode pedir mais uma cerveja."""
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=2)
     pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, Decimal("10.00"))
 
@@ -63,9 +63,9 @@ def test_a_comanda_com_pagamento_parcial_nao_sobe(
 
 
 def test_a_venda_fechada_entra_na_fila_com_o_documento_montado(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
-    comanda = _venda_fechada(comandas, pagamentos, mesa, produto)
+    comanda = _venda_fechada(comandas, pagamentos, produto)
 
     assert coletor.varrer() == 1
 
@@ -76,10 +76,10 @@ def test_a_venda_fechada_entra_na_fila_com_o_documento_montado(
 
 
 def test_varrer_duas_vezes_nao_duplica(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
     """A autocorreção da varredura não pode custar uma venda dobrada no dashboard."""
-    _venda_fechada(comandas, pagamentos, mesa, produto)
+    _venda_fechada(comandas, pagamentos, produto)
 
     assert coletor.varrer() == 1
     assert coletor.varrer() == 0
@@ -87,10 +87,10 @@ def test_varrer_duas_vezes_nao_duplica(
 
 
 def test_a_venda_anterior_a_fase_3_e_encontrada(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
     """É o motivo de ser varredura, e não gancho no service: gancho só pega o futuro."""
-    _venda_fechada(comandas, pagamentos, mesa, produto)
+    _venda_fechada(comandas, pagamentos, produto)
     # A fila está vazia — como estaria na máquina do pai no dia em que a nuvem
     # for ligada pela primeira vez, com meses de venda já fechada no banco.
     assert uow.fila_nuvem.contar_pendentes() == 0
@@ -99,7 +99,7 @@ def test_a_venda_anterior_a_fase_3_e_encontrada(
 
 
 def test_fechada_e_cancelada_sao_terminais(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
     """A premissa que deixa a fila guardar um retrato em vez de reler a venda.
 
@@ -108,7 +108,7 @@ def test_fechada_e_cancelada_sao_terminais(
     espelho precisa reenfileirar a linha, em vez de o dashboard do dono passar
     a mostrar faturamento maior que o do caixa em silêncio.
     """
-    comanda = _venda_fechada(comandas, pagamentos, mesa, produto)
+    comanda = _venda_fechada(comandas, pagamentos, produto)
     coletor.varrer()
 
     with pytest.raises(RegraDeNegocioError):
@@ -145,11 +145,11 @@ def test_o_movimento_nasce_concluido(coletor, uow, caixa_aberto, gerente):
 
 
 def test_a_ordem_na_fila_e_a_de_chegada(
-    coletor, comandas, pagamentos, mesa, produto, gerente, caixa_aberto, uow
+    coletor, comandas, pagamentos, produto, gerente, caixa_aberto, uow
 ):
     """Quem esperou mais sobe primeiro — a mesma ordem que o worker vai ler."""
-    primeira = _venda_fechada(comandas, pagamentos, mesa, produto)
-    segunda = _venda_fechada(comandas, pagamentos, mesa, produto)
+    primeira = _venda_fechada(comandas, pagamentos, produto)
+    segunda = _venda_fechada(comandas, pagamentos, produto)
     coletor.varrer()
 
     prontos = uow.fila_nuvem.listar_prontos(datetime(2026, 9, 26))

@@ -79,7 +79,7 @@ def test_cardapio_nao_cresce_a_cada_atualizar(qapp, assentar, cardapio, categori
 
 
 def test_nenhuma_tela_cresce_a_cada_atualizar(
-    qapp, assentar, gerente, mesa, produto, caixa_aberto, todas_as_telas
+    qapp, assentar, gerente, produto, caixa_aberto, todas_as_telas
 ):
     """A rede larga, sobre as mesmas treze telas que o smoke monta.
 

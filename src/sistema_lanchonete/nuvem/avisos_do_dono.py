@@ -67,8 +67,9 @@ def _nome(usuario) -> str | None:
 
 
 def _origem(comanda) -> str:
-    mesa = getattr(comanda, "mesa", None)
-    return f"Balcão #{comanda.id}" if mesa is None else f"Mesa {mesa.numero:02d}"
+    if getattr(comanda, "origem", None) == "TOTEM" and comanda.numero_pedido is not None:
+        return f"Totem {comanda.numero_totem}"
+    return f"Balcão #{comanda.id}"
 
 
 def _quantidade(n: int) -> str:

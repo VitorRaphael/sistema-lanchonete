@@ -88,7 +88,7 @@ def documento_da_venda(comanda: Comanda) -> dict:
         "tipo": TipoDeEnvio.VENDA,
         "id": comanda.id,
         "status": comanda.status.value,
-        "mesa": comanda.mesa.numero if comanda.mesa is not None else None,
+        "origem": comanda.origem or "BALCAO",
         "atendente": comanda.atendente.nome if comanda.atendente is not None else None,
         "operador": comanda.usuario.nome if comanda.usuario is not None else None,
         "turno_id": comanda.caixa_id,

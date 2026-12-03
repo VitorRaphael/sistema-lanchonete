@@ -85,22 +85,3 @@ def test_o_mouse_que_volta_antes_do_fim_mantem_o_efeito(qapp):
     assert botao.graphicsEffect().blurRadius() > 0
     botao.close()
 
-
-def test_cartao_de_mesa_anima_sozinho_e_sem_efeito_de_sombra(qapp):
-    """Passar o mouse rápido por várias mesas não deixa efeito nem brilho para
-    trás: o cartão se anima por conta própria, dentro dos próprios limites."""
-    from sistema_lanchonete.domain.mesa import Mesa
-    from sistema_lanchonete.ui.views.mesas_view import _CartaoMesa, _ResumoMesa
-
-    animador = AnimadorDeHover()
-    cartoes = [_CartaoMesa(_ResumoMesa(mesa=Mesa(numero=n), status="livre")) for n in range(1, 6)]
-    # Sem `show()`: um cartão visível sob o ponteiro (o `offscreen` o deixa em
-    # 0,0) receberia um Enter de verdade no meio do teste.
-    for _ in range(3):
-        for cartao in cartoes:
-            _entrar(qapp, animador, cartao)
-            cartao.enterEvent(QEnterEvent(QPointF(1, 1), QPointF(1, 1), QPointF(1, 1)))
-            cartao.leaveEvent(QEvent(QEvent.Type.Leave))
-    _esperar(qapp, 260)
-    assert all(c.graphicsEffect() is None for c in cartoes)
-    assert all(c._brilho == 0.0 for c in cartoes)

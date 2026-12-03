@@ -52,18 +52,8 @@ def test_toda_pagina_empilhada_e_alcancavel(janela):
     """O outro lado — o defeito do §3.11. Tela montada no boot, carregada na
     memória e no `.exe`, sem nenhum caminho de usuário até ela.
 
-    Duas exceções legítimas, as telas de DETALHE do fluxo de venda: a da Mesa
-    (§9.27), alcançada por um cartão de mesa, e a do Totem (2026-12-01),
-    alcançada pelo "Totem N" das Mesas. Nenhuma tem item de navegação — e é
-    por isso que entram na lista à mão, cada uma com o caminho conferido. O
-    recebimento deixou de ser tela: é o `PagamentoDialog`, que a própria
-    comanda abre no "Fechar mesa".
     """
     alcancaveis = {id(fabrica()[0]) for fabrica in janela._destinos_nav.values()}
-    alcancaveis.add(id(janela._mesa_detalhe_view))
-    janela._mesas_view._botao_totem.click()
-    assert janela._paginas.currentWidget() is janela._totem_view
-    alcancaveis.add(id(janela._totem_view))
 
     fantasmas = [
         janela._paginas.widget(indice).__class__.__name__
@@ -94,17 +84,6 @@ def test_todo_card_da_central_de_loja_navega_para_algum_lugar(janela):
     assert not sem_destino, f"cards da Central de Loja que não levam a lugar nenhum: {sem_destino}"
 
 
-def test_pagamento_concluido_imprime_o_comprovante_e_volta_as_mesas(janela, impressao, monkeypatch):
-    """A impressão é etapa obrigatória do fechamento: não há botão para pular."""
-    chamadas: list[int] = []
-    monkeypatch.setattr(janela, "_imprimir_recibo", chamadas.append)
-
-    janela._mesa_detalhe_view.pagamento_concluido.emit(42)
-
-    assert chamadas == [42]
-    assert janela._paginas.currentWidget() is janela._mesas_view
-
-
 def test_abrir_configuracoes_pelo_hub_nao_tranca_a_central_de_loja(janela):
     """A1-01: Configurações é card da Central de Loja; voltar dela não pede o PIN de novo."""
     janela._loja_desbloqueada = True
@@ -117,37 +96,7 @@ def test_abrir_configuracoes_pelo_hub_nao_tranca_a_central_de_loja(janela):
 def test_sair_da_loja_para_mesas_continua_trancando(janela):
     janela._loja_desbloqueada = True
 
-    janela._navegar_agora("Mesas")
+    janela._navegar_agora("Pedidos")
 
     assert janela._loja_desbloqueada is False
 
-
-def test_entrar_na_mesa_esconde_o_menu_da_esquerda_e_a_barra_de_usuario(janela):
-    """"Entrar" na mesa: a comanda ocupa a janela inteira, sem sidebar."""
-    janela._mostrar_pagina(janela._mesa_detalhe_view)
-
-    assert janela._sidebar.isHidden()
-    assert janela._barra_usuario.isHidden()
-
-
-def test_voltar_das_mesas_devolve_o_menu(janela):
-    janela._mostrar_pagina(janela._mesa_detalhe_view)
-
-    janela._mostrar_pagina(janela._mesas_view)
-
-    assert not janela._sidebar.isHidden()
-    assert not janela._barra_usuario.isHidden()
-
-
-def test_o_menu_volta_em_toda_pagina_que_nao_e_a_mesa(janela):
-    janela._mostrar_pagina(janela._mesa_detalhe_view)
-
-    janela._navegar_agora("Mesas")
-
-    assert not janela._sidebar.isHidden()
-
-
-def test_o_nome_do_turno_vai_para_o_cabecalho_das_mesas(janela):
-    janela._mostrar_identidade("Caixa Turno - Manhã")
-
-    assert janela._mesas_view._label_legenda.text() == "Caixa Turno - Manhã"

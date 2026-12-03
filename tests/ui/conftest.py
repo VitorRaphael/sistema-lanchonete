@@ -37,10 +37,8 @@ from sistema_lanchonete.ui.views.historico_caixa_view import HistoricoCaixaView
 from sistema_lanchonete.ui.views.impressoras_view import ImpressorasView
 from sistema_lanchonete.ui.views.loja_hub_view import LojaHubView
 from sistema_lanchonete.ui.views.login_view import LoginView
-from sistema_lanchonete.ui.views.mesa_detalhe_view import MesaDetalheView
-from sistema_lanchonete.ui.views.mesas_view import MesasView
 from sistema_lanchonete.ui.views.relatorios_view import RelatoriosView
-from sistema_lanchonete.ui.views.totem_view import TotemView
+from sistema_lanchonete.ui.views.fila_view import FilaView
 
 
 @pytest.fixture(scope="session")
@@ -138,9 +136,7 @@ def todas_as_telas(
     """
     telas = {
         "Login": LoginView(auth),
-        "Mesas": MesasView(comandas),
-        "Detalhe da Mesa": MesaDetalheView(comandas, cardapio, impressao, pagamentos),
-        "Totem": TotemView(comandas, pagamentos, impressao),
+        "Pedidos": FilaView(comandas, pagamentos, impressao),
         "Caixa": CaixaView(caixas_service, impressao),
         "Histórico de Caixa": HistoricoCaixaView(caixas_service, auth, impressao, funcionarios),
         "Dashboard Mensal": DashboardMensalView(caixas_service, funcionarios),

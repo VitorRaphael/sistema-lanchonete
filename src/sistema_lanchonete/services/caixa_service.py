@@ -1138,11 +1138,10 @@ class CaixaService:
 
     @staticmethod
     def _origem_da_comanda(comanda) -> str:
-        """'Mesa 04' ou 'Balcão #12' — de onde veio o item cancelado."""
-        mesa = getattr(comanda, "mesa", None)
-        if mesa is None:
-            return f"Balcão #{comanda.id}"
-        return f"Mesa {mesa.numero:02d}"
+        """'Totem T-017' ou 'Balcão #12' — de onde veio o item cancelado."""
+        if getattr(comanda, "origem", None) == "TOTEM" and comanda.numero_pedido is not None:
+            return f"Totem {comanda.numero_totem}"
+        return f"Balcão #{comanda.id}"
 
     # ------------------------------------------------------------------
 

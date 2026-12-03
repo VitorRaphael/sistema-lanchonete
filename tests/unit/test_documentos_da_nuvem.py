@@ -58,16 +58,16 @@ def test_o_id_do_documento_e_derivado_e_nao_sorteado():
 
 
 def test_a_venda_sobe_com_totais_prontos_e_nomes_escritos(
-    uow, comandas, mesa, produto, gerente, caixa_aberto
+    uow, comandas, produto, gerente, caixa_aberto
 ):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=3)
     comanda.fechada_em = datetime(2026, 9, 25, 21, 0)
     uow.commit()
 
     documento = documento_da_venda(comanda)
 
-    assert documento["mesa"] == mesa.numero
+    assert documento["origem"] == "BALCAO"
     assert documento["itens"][0]["produto"] == "X-Burger"
     assert documento["itens"][0]["categoria"] == "Lanches"
     assert documento["itens"][0]["total"] == "30.00"
@@ -77,10 +77,10 @@ def test_a_venda_sobe_com_totais_prontos_e_nomes_escritos(
 
 
 def test_o_item_cancelado_entra_marcado_e_fora_do_total(
-    uow, comandas, mesa, produto, gerente, caixa_aberto
+    uow, comandas, produto, gerente, caixa_aberto
 ):
     """O cancelamento é o que o dono não vê de casa — esconder seria o pior erro."""
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     item = comandas.lancar_item(comanda.id, produto.id, quantidade=2)
     comandas.cancelar_item(item.id, "Cliente desistiu", PIN_GERENTE)
     comandas.lancar_item(comanda.id, produto.id, quantidade=1)
@@ -95,9 +95,9 @@ def test_o_item_cancelado_entra_marcado_e_fora_do_total(
 
 
 def test_documento_da_venda_nao_publica_valor_desconto(
-    uow, comandas, mesa, produto, gerente, caixa_aberto
+    uow, comandas, produto, gerente, caixa_aberto
 ):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=5)
     uow.commit()
 
@@ -109,9 +109,9 @@ def test_documento_da_venda_nao_publica_valor_desconto(
 
 
 def test_o_pagamento_sobe_com_a_forma_e_o_troco(
-    uow, comandas, pagamentos, mesa, produto, gerente, caixa_aberto
+    uow, comandas, pagamentos, produto, gerente, caixa_aberto
 ):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=1)
     pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, Decimal("10.00"))
     uow.commit()
@@ -166,7 +166,7 @@ def test_o_movimento_sobe_separado_da_venda(uow, caixa_aberto, gerente):
 
 
 def test_a_linha_sobe_com_custo_e_lucro_prontos(
-    uow, comandas, mesa, gerente, caixa_aberto, categoria
+    uow, comandas, gerente, caixa_aberto, categoria
 ):
     """O lucro é calculado AQUI, e não no dashboard.
 
@@ -185,7 +185,7 @@ def test_a_linha_sobe_com_custo_e_lucro_prontos(
             categoria_id=categoria.id,
         )
     )
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, lanche.id, quantidade=3)
     uow.commit()
 
@@ -199,7 +199,7 @@ def test_a_linha_sobe_com_custo_e_lucro_prontos(
 
 
 def test_custo_desconhecido_sobe_como_nulo_e_nao_como_lucro_cheio(
-    uow, comandas, mesa, produto, gerente, caixa_aberto
+    uow, comandas, produto, gerente, caixa_aberto
 ):
     """A fixture `produto` não tem custo informado — o estado do cardápio real.
 
@@ -208,7 +208,7 @@ def test_custo_desconhecido_sobe_como_nulo_e_nao_como_lucro_cheio(
     mostraria a margem mais otimista possível exatamente onde não há informação, e
     ninguém saberia que aquele número foi inventado.
     """
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, produto.id, quantidade=2)
     uow.commit()
 
@@ -222,9 +222,9 @@ def test_custo_desconhecido_sobe_como_nulo_e_nao_como_lucro_cheio(
 
 
 def test_a_hora_do_lancamento_sobe_na_linha(
-    uow, comandas, mesa, produto, gerente, caixa_aberto
+    uow, comandas, produto, gerente, caixa_aberto
 ):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     item = comandas.lancar_item(comanda.id, produto.id, quantidade=1)
     uow.commit()
 

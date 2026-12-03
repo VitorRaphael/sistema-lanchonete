@@ -31,11 +31,9 @@ from sistema_lanchonete.domain.enums import (
     FormaPagamento,
     StatusCaixa,
     StatusComanda,
-    StatusMesa,
     TipoMovimento,
 )
 from sistema_lanchonete.domain.item_comanda import ItemComanda
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.movimento_caixa import MovimentoCaixa
 from sistema_lanchonete.domain.pagamento import Pagamento
 from sistema_lanchonete.services.caixa_service import CaixaService
@@ -81,7 +79,7 @@ def consultas_de(session, operacao) -> int:
 # ----------------------------------------------------------------------
 
 
-def _turno(uow, gerente, produto, dia: int, comandas_no_turno: int, mesa=None) -> Caixa:
+def _turno(uow, gerente, produto, dia: int, comandas_no_turno: int) -> Caixa:
     """Um turno fechado com vendas, cancelamento e movimento de gaveta."""
     abertura = datetime(2026, 8, dia, 17, 0)
     caixa = uow.caixas.salvar(
@@ -113,7 +111,6 @@ def _turno(uow, gerente, produto, dia: int, comandas_no_turno: int, mesa=None) -
                 status=StatusComanda.FECHADA,
                 aberta_em=abertura + timedelta(minutes=n),
                 fechada_em=abertura + timedelta(minutes=n + 30),
-                mesa_id=mesa.id if mesa is not None else None,
                 usuario_id=gerente.id,
                 atendente_id=None,
                 caixa_id=caixa.id,
@@ -259,75 +256,6 @@ def test_periodo_sem_turno_nenhum_nao_toca_no_banco(uow, caixas):
 # ----------------------------------------------------------------------
 # Tela principal: o custo não cresce com o histórico da mesa
 # ----------------------------------------------------------------------
-
-
-def test_grade_de_mesas_nao_cresce_com_o_historico_da_mesa(uow, comandas, gerente, produto):
-    """O achado mais insidioso do §3.6: a tela mais usada do PDV lia todo o
-    histórico de cada mesa ocupada para achar a comanda em aberto. Não doía no
-    primeiro dia; doía no segundo mês."""
-    mesa = uow.mesas.salvar(Mesa(numero=7, status=StatusMesa.OCUPADA))
-    caixa = _turno(uow, gerente, produto, dia=23, comandas_no_turno=3, mesa=mesa)
-    uow.comandas.salvar(
-        Comanda(
-            status=StatusComanda.ABERTA,
-            aberta_em=datetime(2026, 8, 24, 18, 0),
-            mesa_id=mesa.id,
-            usuario_id=gerente.id,
-            caixa_id=caixa.id,
-        )
-    )
-    uow.commit()
-    com_pouco_historico = consultas_de(uow.session, comandas.comandas_em_uso_por_mesa)
-
-    # Mais dois meses de vendas passadas na MESMA mesa.
-    for dia in range(1, 21):
-        _turno(uow, gerente, produto, dia=dia, comandas_no_turno=5, mesa=mesa)
-    com_muito_historico = consultas_de(uow.session, comandas.comandas_em_uso_por_mesa)
-
-    # Duas consultas: as comandas em uso, e o `selectinload` de quem atende —
-    # nenhuma das duas depende de quantas comandas a mesa já teve.
-    assert com_pouco_historico == com_muito_historico, (
-        f"a grade passou de {com_pouco_historico} para {com_muito_historico} consultas com o "
-        "histórico da mesa — voltou a varrer `mesa.comandas` (§3.6)."
-    )
-    assert com_muito_historico <= 3
-
-
-def test_grade_de_mesas_acha_a_comanda_em_uso_de_cada_mesa(uow, comandas, gerente, produto, caixa_aberto):
-    """A consulta única tem que enxergar o mesmo que `buscar_aberta_por_mesa`."""
-    ocupada = uow.mesas.salvar(Mesa(numero=11, status=StatusMesa.OCUPADA))
-    outra_ocupada = uow.mesas.salvar(Mesa(numero=12, status=StatusMesa.OCUPADA))
-    livre = uow.mesas.salvar(Mesa(numero=13, status=StatusMesa.LIVRE))
-    for mesa, status in ((ocupada, StatusComanda.ABERTA), (outra_ocupada, StatusComanda.ABERTA)):
-        uow.comandas.salvar(
-            Comanda(
-                status=status,
-                aberta_em=datetime(2026, 8, 25, 19, 0),
-                mesa_id=mesa.id,
-                usuario_id=gerente.id,
-                caixa_id=caixa_aberto.id,
-            )
-        )
-    # Comanda de balcão (sem mesa) e comanda já fechada não entram na grade.
-    uow.comandas.salvar(
-        Comanda(
-            status=StatusComanda.ABERTA,
-            aberta_em=datetime(2026, 8, 25, 19, 5),
-            mesa_id=None,
-            usuario_id=gerente.id,
-            caixa_id=caixa_aberto.id,
-        )
-    )
-    uow.commit()
-
-    em_uso = comandas.comandas_em_uso_por_mesa()
-
-    assert set(em_uso) == {ocupada.id, outra_ocupada.id}
-    assert livre.id not in em_uso
-    assert em_uso[ocupada.id].status is StatusComanda.ABERTA
-    assert em_uso[outra_ocupada.id].status is StatusComanda.ABERTA
-    for mesa in (ocupada, outra_ocupada):
-        assert em_uso[mesa.id].id == uow.comandas.buscar_aberta_por_mesa(mesa.id).id
 
 
 # ----------------------------------------------------------------------

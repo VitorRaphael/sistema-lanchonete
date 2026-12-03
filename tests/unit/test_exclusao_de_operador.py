@@ -122,7 +122,7 @@ def test_login_ja_inativo_nao_impede_a_exclusao(auth, uow, funcionarios, gerente
 
 
 def test_funcionario_com_historico_continua_barrado(
-    uow, auth, funcionarios, mesa, caixa_aberto, turno
+    uow, auth, funcionarios, caixa_aberto, turno
 ):
     """A regra antiga não pode ter afrouxado: quem já atendeu não some, para
     não destruir registro de venda. E o login dele não pode ser aposentado
@@ -131,7 +131,7 @@ def test_funcionario_com_historico_continua_barrado(
 
     cadastro, login = turno
     comandas = ComandaService(uow, auth)
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.definir_atendente(comanda.id, cadastro.id)
 
     with pytest.raises(RegraDeNegocioError, match="histórico"):

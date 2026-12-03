@@ -107,7 +107,7 @@ class CartaoPedidoTotem(CartaoClicavel):
         self.setToolTip("Abrir o pedido e registrar o pagamento")
 
 
-class TotemView(QWidget):
+class FilaView(QWidget):
     """A fila dos pedidos do totem aguardando pagamento. Emite `voltar`."""
 
     voltar = Signal()

@@ -83,12 +83,11 @@ def nova_categoria_com_produto(uow, nome_categoria, nome_produto, preco, impress
     )
 
 
-def nova_comanda(uow, caixa, usuario, mesa=None):
+def nova_comanda(uow, caixa, usuario):
     return uow.comandas.salvar(
         Comanda(
             status=StatusComanda.ABERTA,
             aberta_em=datetime(2026, 8, 21, 19, 30),
-            mesa_id=None if mesa is None else mesa.id,
             usuario_id=usuario.id,
             caixa_id=caixa.id,
         )
@@ -130,12 +129,12 @@ def item_de_producao(texto, nome, quantidade):
 # ----------------------------------------------------------------------
 
 
-def test_agrupa_por_impressora_da_categoria(uow, impressao, driver, gerente, caixa_aberto, mesa):
+def test_agrupa_por_impressora_da_categoria(uow, impressao, driver, gerente, caixa_aberto):
     cozinha = nova_impressora(uow, "Cozinha", padrao=True)
     bar = nova_impressora(uow, "Bar")
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
     bebida = nova_categoria_com_produto(uow, "Bebidas", "Coca-Cola", "6.00", bar)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=2)
     novo_item(uow, comanda, bebida)
 
@@ -150,7 +149,7 @@ def test_agrupa_por_impressora_da_categoria(uow, impressao, driver, gerente, cai
 
 
 def test_a_subcategoria_nao_muda_a_impressora_de_destino(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """A REGRA DE OURO do §9.8/§9.9, medida onde ela vale: no papel que sai.
 
@@ -185,7 +184,7 @@ def test_a_subcategoria_nao_muda_a_impressora_de_destino(
     sem_submodelo = uow.produtos.salvar(
         Produto(nome="X Burger", preco=dinheiro("13.00"), categoria_id=categoria_id)
     )
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     for produto in (artesanal, podrao, sem_submodelo):
         novo_item(uow, comanda, produto)
 
@@ -203,7 +202,7 @@ def test_a_subcategoria_nao_muda_a_impressora_de_destino(
 
 
 def test_a_subcategoria_nao_aparece_no_cupom_da_cozinha(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """A bobina de 32 colunas é para quem produz o item, não para quem organiza
     o cardápio. O cupom continua com nome, quantidade e observação — mais uma
@@ -216,7 +215,7 @@ def test_a_subcategoria_nao_aparece_no_cupom_da_cozinha(
         Subcategoria(nome="Podrão do Bairro", categoria_id=produto.categoria_id)
     )
     produto.subcategoria_id = sub.id
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, produto)
 
     impressao.imprimir_comanda(comanda.id)
@@ -419,24 +418,24 @@ def test_item_de_outra_comanda_nao_entra_no_cupom(uow, impressao, driver, gerent
 
 
 def test_mesa_sai_ampliada_para_a_cozinha_ler_de_longe(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """O destino é a linha que o cozinheiro lê de longe: sai em destaque, e o
     "Tamanho da fonte" do cadastro vale para a cozinha também."""
     cozinha = nova_impressora(uow, "Cozinha", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
 
     impressao.imprimir_comanda(comanda.id)
 
     ampliados = [bloco.texto for bloco in driver.blocos_de("Cozinha") if bloco.ampliado]
-    assert f"MESA {mesa.numero}" in ampliados
+    assert "BALCÃO" in ampliados
 
 
 @pytest.mark.parametrize(("escala", "corpo"), [(2, 1), (3, 2), (4, 3)])
 def test_o_tamanho_da_fonte_chega_ao_cupom_da_cozinha(
-    uow, impressao, driver, gerente, caixa_aberto, mesa, escala, corpo
+    uow, impressao, driver, gerente, caixa_aberto, escala, corpo
 ):
     """Era o defeito das notas de 27/10: mexer no tamanho não mudava nada na
     cozinha. Agora o destino sai na escala escolhida e os itens um passo atrás."""
@@ -445,26 +444,26 @@ def test_o_tamanho_da_fonte_chega_ao_cupom_da_cozinha(
     cozinha.escala_fonte = escala
     uow.commit()
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
 
     impressao.imprimir_comanda(comanda.id)
     blocos = driver.blocos_de("Cozinha")
 
-    destino = next(b for b in blocos if b.texto == f"MESA {mesa.numero}")
+    destino = next(b for b in blocos if b.texto == "BALCÃO")
     item = next(b for b in blocos if "X-Burger" in b.texto)
     assert destino.escala == escala
     assert (item.escala or 1) == corpo
 
 
 def test_o_nome_comprido_do_item_quebra_em_vez_de_ser_cortado(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=32)
     lanche = nova_categoria_com_produto(
         uow, "Lanches", "2 Smash + 2 Fritas + 2 Coca KS Gelada", "20.00", cozinha
     )
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
 
     impressao.imprimir_comanda(comanda.id)
@@ -681,20 +680,20 @@ def test_reimprimir_repete_tudo_sem_mexer_em_impresso_em(
 
 
 def test_cupom_de_producao_mostra_mesa_comanda_atendente_e_observacao(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     cozinha = nova_impressora(uow, "Cozinha", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
     lanche.descricao = "Pão, hambúrguer 180g e queijo"
     uow.produtos.salvar(lanche)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=2, observacao="sem cebola")
 
     impressao.imprimir_comanda(comanda.id)
     texto = driver.texto_de("Cozinha")
 
     assert "RELATÓRIO DE PRODUÇÃO - COZINHA" in texto
-    assert f"MESA {mesa.numero}" in texto
+    assert "BALCÃO" in texto
     assert f"PEDIDO Nº {comanda.id}" in texto
     assert f"Atendente: {gerente.nome}" in texto
     assert "[!] OBS: sem cebola" in texto
@@ -1151,11 +1150,11 @@ def test_fechamento_sem_venda_mostra_indicacao(uow, impressao, driver, gerente, 
 
 
 def test_fechamento_mostra_quantidade_unitario_e_subtotal_por_produto(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     nova_impressora(uow, "Balcão", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger Especial", "28.00")
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=8)
 
     encerrar_turno(uow, caixa_aberto)
@@ -1180,11 +1179,11 @@ def test_fechamento_sem_cancelamento_mostra_indicacao(uow, impressao, driver, ge
 
 
 def test_fechamento_mostra_auditoria_de_cancelamentos(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     nova_impressora(uow, "Balcão", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger Especial", "28.00")
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     item_cancelado(
         uow, comanda, lanche, gerente,
         quantidade=2,
@@ -1201,7 +1200,7 @@ def test_fechamento_mostra_auditoria_de_cancelamentos(
     assert "Valor cancelado" in texto and "56,00" in texto
     assert "X-Burger Especial" in texto
     assert "19:42" in texto
-    assert "MESA 01" in texto.upper()
+    assert "BALCÃO #" in texto.upper()
     assert "Gerente" in texto
     assert "Desistência do cliente" in texto
 
@@ -1364,12 +1363,12 @@ def blocos_que_estouraram(driver, colunas):
     ]
 
 
-def test_a_largura_da_bobina_e_respeitada(uow, impressao, driver, gerente, caixa_aberto, mesa):
+def test_a_largura_da_bobina_e_respeitada(uow, impressao, driver, gerente, caixa_aberto):
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=32)
     lanche = nova_categoria_com_produto(
         uow, "Lanches", "Combo Especial da Casa com Fritas Grandes e Refrigerante", "39.90", cozinha
     )
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, observacao="sem cebola, sem tomate, capricha no bacon")
 
     impressao.imprimir_comanda(comanda.id)
@@ -1382,7 +1381,7 @@ def test_a_largura_da_bobina_e_respeitada(uow, impressao, driver, gerente, caixa
 
 
 def test_nome_comprido_de_impressora_nao_estoura_a_bobina(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """`impressoras.nome` aceita 80 caracteres e a bobina pode ter 20. O nome é
     a primeira linha do cupom — a que diz para qual praça o pedido vai — e sem
@@ -1391,7 +1390,7 @@ def test_nome_comprido_de_impressora_nao_estoura_a_bobina(
         uow, "Impressora da Cozinha Quente do Food Truck", padrao=True, colunas=32
     )
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
 
     impressao.imprimir_comanda(comanda.id)
@@ -1401,14 +1400,14 @@ def test_nome_comprido_de_impressora_nao_estoura_a_bobina(
 
 
 def test_a_largura_da_bobina_e_respeitada_no_recibo(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """Quem quebra linha é o `formatador_cupom`; o driver não deveria precisar."""
     nova_impressora(uow, "Balcão", padrao=True, colunas=32)
     lanche = nova_categoria_com_produto(
         uow, "Lanches", "Combo Especial da Casa com Fritas Grandes e Refrigerante", "39.90"
     )
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=12, observacao="sem cebola, capricha no bacon")
     uow.pagamentos.salvar(
         Pagamento(
@@ -1460,7 +1459,7 @@ def test_a_largura_da_bobina_e_respeitada_no_fechamento(
 
 
 def test_da_comanda_ao_recibo_pelo_caminho_de_verdade(
-    uow, auth, driver, gerente, caixa_aberto, mesa
+    uow, auth, driver, gerente, caixa_aberto
 ):
     nova_impressora(uow, "Balcão", padrao=True)
     cozinha = nova_impressora(uow, "Cozinha")
@@ -1470,7 +1469,7 @@ def test_da_comanda_ao_recibo_pelo_caminho_de_verdade(
     pagamentos = PagamentoService(uow, auth, comandas, funcionarios)
     impressao = ImpressaoService(uow, auth, abrir_driver=driver)
 
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, lanche.id, 2, "sem cebola")
     envios = impressao.imprimir_comanda(comanda.id)
     resumo = pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, dinheiro("50.00"))
@@ -1491,7 +1490,7 @@ def test_da_comanda_ao_recibo_pelo_caminho_de_verdade(
 
 
 def test_pre_conta_impressa_pelo_caminho_de_verdade(
-    uow, auth, driver, gerente, caixa_aberto, mesa
+    uow, auth, driver, gerente, caixa_aberto
 ):
     """§ Fechamento de Comanda: pré-conta não lista pagamento, mostra total a pagar."""
     nova_impressora(uow, "Balcão", padrao=True)
@@ -1499,7 +1498,7 @@ def test_pre_conta_impressa_pelo_caminho_de_verdade(
     comandas = ComandaService(uow, auth)
     impressao = ImpressaoService(uow, auth, abrir_driver=driver)
 
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, lanche.id, 2)
 
     resultado = impressao.imprimir_pre_conta(comanda.id)
@@ -1513,13 +1512,13 @@ def test_pre_conta_impressa_pelo_caminho_de_verdade(
     assert "TOTAL A PAGAR" in cupom and "40,00" in cupom
     assert "Taxa de serviço" not in cupom
     assert "NÃO É DOCUMENTO FISCAL" in cupom
-    assert f"LOCAL: MESA {mesa.numero}" in cupom
+    assert "LOCAL: BALCÃO" in cupom
     assert "Permanência:" in cupom
     assert "Dinheiro" not in cupom
 
 
 def test_o_fechamento_impresso_bate_com_o_que_o_caixa_service_calcula(
-    uow, auth, driver, gerente, caixa_aberto, mesa
+    uow, auth, driver, gerente, caixa_aberto
 ):
     nova_impressora(uow, "Balcão", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00")
@@ -1529,7 +1528,7 @@ def test_o_fechamento_impresso_bate_com_o_que_o_caixa_service_calcula(
     caixas = CaixaService(uow, auth)
     impressao = ImpressaoService(uow, auth, abrir_driver=driver)
 
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, lanche.id, 2)
     pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, dinheiro("40.00"))
     caixas.registrar_movimento(TipoMovimento.SANGRIA, dinheiro("50.00"))
@@ -1549,7 +1548,7 @@ def test_o_fechamento_impresso_bate_com_o_que_o_caixa_service_calcula(
 
 
 def test_nome_comprido_de_funcionario_nao_estoura_a_bobina(
-    uow, auth, driver, gerente, caixa_aberto, mesa
+    uow, auth, driver, gerente, caixa_aberto
 ):
     """Nome de gente é comprido, e `funcionarios.nome` aceita até 120 caracteres.
     As linhas "Atendente:" e "Conferido por:" precisam passar pelo formatador
@@ -1559,7 +1558,7 @@ def test_nome_comprido_de_funcionario_nao_estoura_a_bobina(
     )
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=32)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, atendente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, atendente)
     novo_item(uow, comanda, lanche)
     impressao = ImpressaoService(uow, auth, abrir_driver=driver)
     auth.login_como(atendente.id, PIN_ATENDENTE)
@@ -1652,13 +1651,13 @@ def test_teste_de_fonte_de_impressora_inexistente_avisa(impressao, gerente):
 
 
 def test_o_cupom_de_producao_poe_a_quantidade_encostada_na_direita(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """A QTD é a coluna que a cozinha lê em diagonal; ela tem que ficar na
     mesma posição em todas as linhas, inclusive no cabeçalho da tabela."""
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=48)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=12)
 
     impressao.imprimir_comanda(comanda.id)
@@ -1671,14 +1670,14 @@ def test_o_cupom_de_producao_poe_a_quantidade_encostada_na_direita(
 
 
 def test_nome_comprido_de_produto_e_truncado_e_nao_quebrado_na_producao(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """Cada item tem que caber numa linha só: o cupom é conferido contando
     linhas contra pratos, e um item em duas linhas parece dois itens."""
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=32)
     nome = "Porção de Batata Frita Grande com Cheddar e Bacon"
     lanche = nova_categoria_com_produto(uow, "Porções", nome, "38.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=2)
 
     impressao.imprimir_comanda(comanda.id)
@@ -1691,13 +1690,13 @@ def test_nome_comprido_de_produto_e_truncado_e_nao_quebrado_na_producao(
 
 
 def test_comanda_sem_funcionario_imprime_caixa_como_atendente(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """Linha "Atendente:" vazia faria o cozinheiro procurar o nome que faltou
     em vez de fazer o prato."""
     cozinha = nova_impressora(uow, "Cozinha", padrao=True)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
     comanda.funcionario = None
     uow.comandas.salvar(comanda)
@@ -1711,7 +1710,7 @@ def test_comanda_sem_funcionario_imprime_caixa_como_atendente(
 
 
 def test_cupom_e_recibo_mostram_garcom_da_comanda_ou_operador_ou_padrao(
-    uow, impressao, driver, gerente, funcionario, caixa_aberto, mesa
+    uow, impressao, driver, gerente, funcionario, caixa_aberto
 ):
     """B2 (A3-02): comanda com `atendente_id` imprime o nome do funcionário
     ('Garçom') no cupom de produção e no recibo mesmo com 'Gerente' logado;
@@ -1720,7 +1719,7 @@ def test_cupom_e_recibo_mostram_garcom_da_comanda_ou_operador_ou_padrao(
 
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=48)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     comanda.atendente_id = funcionario.id
     uow.comandas.salvar(comanda)
     novo_item(uow, comanda, lanche)
@@ -1758,11 +1757,11 @@ def test_cupom_e_recibo_mostram_garcom_da_comanda_ou_operador_ou_padrao(
 
 
 def test_o_recibo_traz_o_titulo_do_relatorio_e_o_total_pontilhado(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     cozinha = nova_impressora(uow, "Cozinha", padrao=True, colunas=48)
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche, quantidade=2)
 
     impressao.imprimir_pre_conta(comanda.id)
@@ -1819,7 +1818,7 @@ def test_o_recibo_sai_com_o_corpo_ampliado_e_o_destaque_maior(
 
 
 def test_cozinha_estreita_nao_perde_o_numero_do_pedido(
-    uow, impressao, driver, gerente, caixa_aberto, mesa
+    uow, impressao, driver, gerente, caixa_aberto
 ):
     """Corpo em 2x numa bobina de 48 colunas sobra com 24: o cabeçalho de duas
     colunas cortava "COMANDA Nº 12" em "COMANDA". Cada dado tem a sua linha."""
@@ -1828,7 +1827,7 @@ def test_cozinha_estreita_nao_perde_o_numero_do_pedido(
     cozinha.escala_fonte = 3
     uow.commit()
     lanche = nova_categoria_com_produto(uow, "Lanches", "X-Burger", "20.00", cozinha)
-    comanda = nova_comanda(uow, caixa_aberto, gerente, mesa)
+    comanda = nova_comanda(uow, caixa_aberto, gerente)
     novo_item(uow, comanda, lanche)
 
     impressao.imprimir_comanda(comanda.id)

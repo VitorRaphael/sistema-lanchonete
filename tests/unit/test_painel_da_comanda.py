@@ -21,7 +21,6 @@ import pytest
 from sqlalchemy import event
 
 from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.services.comanda_service import ComandaService, LinhaDoPainel
 from sistema_lanchonete.services.impressao_service import ImpressaoService
@@ -55,8 +54,7 @@ def cardapio_do_mockup(uow, categoria):
 @pytest.fixture
 def mesa_12(uow, comandas, gerente, caixa_aberto, cardapio_do_mockup, impressao, funcionarios):
     """A mesa do mockup: três produtos na chapa e um Anel de Cebola esperando."""
-    mesa = uow.mesas.salvar(Mesa(numero=12))
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     garcom = funcionarios.criar("Lucas Prado", "Garçom")
     comandas.definir_atendente(comanda.id, garcom.id)
     comandas.lancar_item(comanda.id, cardapio_do_mockup["batata"].id, 1)
@@ -79,7 +77,7 @@ def test_os_numeros_do_mockup(comandas, mesa_12):
     assert painel.total_pendente == Decimal("12.00")
     assert painel.total == Decimal("131.50")
     assert painel.unidades_enviadas == 6
-    assert painel.origem == "Mesa 12"
+    assert painel.origem == "Balcão"
     assert painel.atendente_nome == "Lucas Prado"
     assert painel.atendente_cargo == "Garçom"
 
@@ -257,12 +255,11 @@ def test_o_balcao_nao_tem_mesa(comandas, gerente, caixa_aberto):
     painel = comandas.painel_da_comanda(comandas.abrir_balcao().id)
 
     assert painel.origem == "Balcão"
-    assert painel.mesa_numero is None
     assert painel.atendente_id is None
 
 
 def test_aberta_em_e_o_instante_do_primeiro_item(uow, comandas, gerente, caixa_aberto, produto):
-    comanda = comandas.abrir_por_mesa(uow.mesas.salvar(Mesa(numero=5)).id)
+    comanda = comandas.abrir_balcao()
     antes = datetime.now()
     comandas.lancar_item(comanda.id, produto.id, 1)
 
@@ -297,7 +294,7 @@ def test_o_numero_de_consultas_nao_cresce_com_os_itens(uow, comandas, gerente, c
     diferentes (metade enviada), têm de custar a mesma coisa."""
 
     def comanda_com(itens: int, mesa: int) -> int:
-        comanda = comandas.abrir_por_mesa(uow.mesas.salvar(Mesa(numero=mesa)).id)
+        comanda = comandas.abrir_balcao()
         for i in range(itens):
             novo = uow.produtos.salvar(Produto(nome=f"P{mesa}-{i}", preco=Decimal("5.00"), categoria_id=categoria.id))
             comandas.lancar_item(comanda.id, novo.id, 1)

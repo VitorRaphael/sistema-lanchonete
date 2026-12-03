@@ -1,7 +1,7 @@
 name: Testes
 
-# Roda as duas suítes a cada push e pull request: o Núcleo (pytest, Qt sem tela)
-# e o app mobile (tipos, lint e Jest).
+# Roda a suíte do caixa (pytest, Qt sem tela) a cada push e pull request. O job
+# do app mobile volta quando o totem entrar (passo P7 do plano da Fase 0).
 on:
   push:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   pdv:
-    name: Núcleo PDV (pytest)
+    name: Caixa (pytest)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,21 +32,3 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: pytest -q
 
-  mobile:
-    name: App mobile (tsc, lint, Jest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx expo lint
-      - run: npx jest --ci

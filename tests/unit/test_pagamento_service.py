@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda, StatusMesa
+from sistema_lanchonete.domain.enums import FormaPagamento, StatusComanda
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.services.assinatura import ler_assinatura
 from sistema_lanchonete.services.comanda_service import ComandaService
@@ -39,13 +39,13 @@ def burger(uow, categoria):
 
 
 @pytest.fixture
-def conta_36(comandas, gerente, caixa_aberto, mesa, burger):
+def conta_36(comandas, gerente, caixa_aberto, burger):
     """Comanda aberta na mesa 1 com três itens de R$ 12,00 = R$ 36,00.
 
     São três lançamentos separados (e não um de quantidade 3) para os testes
     conseguirem cancelar parte da conta depois de um pagamento parcial.
     """
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     for _ in range(3):
         comandas.lancar_item(comanda.id, burger.id, 1)
     return comanda
@@ -70,7 +70,7 @@ def lancar_consumo(comandas, pagamentos, produto, quantidade, funcionario_id):
 # ----------------------------------------------------------------------
 
 
-def test_registrar_valor_exato_quita_e_fecha_a_comanda(pagamentos, comandas, conta_36, mesa):
+def test_registrar_valor_exato_quita_e_fecha_a_comanda(pagamentos, comandas, conta_36):
     resumo = pagamentos.registrar(conta_36.id, FormaPagamento.DINHEIRO, Decimal("36.00"))
 
     assert resumo.comanda_id == conta_36.id
@@ -80,7 +80,6 @@ def test_registrar_valor_exato_quita_e_fecha_a_comanda(pagamentos, comandas, con
     assert resumo.troco is None
     assert resumo.comanda_fechada is True
     assert comandas.buscar(conta_36.id).status is StatusComanda.FECHADA
-    assert pagamentos.uow.mesas.buscar_por_id(mesa.id).status is StatusMesa.LIVRE
 
 
 def test_confirmar_pagamento_duas_vezes_seguidas_e_bloqueado(pagamentos, comandas, conta_36):
@@ -197,18 +196,18 @@ def test_registrar_com_forma_invalida_e_bloqueado(pagamentos, conta_36):
         pagamentos.registrar(conta_36.id, "DINHEIRO", Decimal("36.00"))
 
 
-def test_registrar_em_comanda_sem_itens_e_bloqueado(pagamentos, comandas, gerente, caixa_aberto, mesa):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+def test_registrar_em_comanda_sem_itens_e_bloqueado(pagamentos, comandas, gerente, caixa_aberto):
+    comanda = comandas.abrir_balcao()
 
     with pytest.raises(RegraDeNegocioError):
         pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, Decimal("10.00"))
 
 
 def test_registrar_em_comanda_aberta_nao_pede_pre_conta_antes(
-    pagamentos, comandas, gerente, caixa_aberto, mesa, burger
+    pagamentos, comandas, gerente, caixa_aberto, burger
 ):
     """Não existe mais o passo "emitir a pré-conta": a comanda aberta já recebe."""
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, burger.id, 1)
 
     resumo = pagamentos.registrar(comanda.id, FormaPagamento.DINHEIRO, Decimal("12.00"))
@@ -259,8 +258,8 @@ def test_registrar_em_comanda_fechada_e_bloqueado(pagamentos, comandas, conta_36
         pagamentos.registrar(conta_36.id, FormaPagamento.DINHEIRO, Decimal("36.00"))
 
 
-def test_registrar_em_comanda_cancelada_e_bloqueado(pagamentos, comandas, gerente, caixa_aberto, mesa, burger):
-    comanda = comandas.abrir_por_mesa(mesa.id)
+def test_registrar_em_comanda_cancelada_e_bloqueado(pagamentos, comandas, gerente, caixa_aberto, burger):
+    comanda = comandas.abrir_balcao()
     comandas.lancar_item(comanda.id, burger.id, 1)
     comandas.cancelar(comanda.id, "Pedido errado", PIN_GERENTE)
 

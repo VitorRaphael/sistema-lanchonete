@@ -558,46 +558,6 @@ def test_validacao_no_service_tambem_recusa(uow, auth, caixa_aberto, cardapio):
 # ----------------------------------------------------------------------
 
 
-def test_cozinha_imprime_o_adicional_embaixo_do_lanche_na_impressora_dele(
-    api, uow, cardapio, caixa_aberto, impressoras, cabecalho_totem, cabecalho_atendente, envios
-):
-    _, chapa = impressoras
-    cria = api.post(
-        "/api/v1/totem/pedidos",
-        headers=cabecalho_totem,
-        json={
-            "chave": str(uuid.uuid4()),
-            "itens": [
-                _item(cardapio.x_tudo, 2, [(cardapio.bacon, 1)]),
-                _item(cardapio.x_tudo, 1),
-            ],
-        },
-    )
-    assert cria.status_code == 201, cria.text
-    comanda_id = cria.json()["comanda_id"]
-    envios.clear()
-    assert api.post(f"/api/v1/comandas/{comanda_id}/fechar-conta", headers=cabecalho_atendente).status_code == 200
-    paga = api.post(
-        f"/api/v1/comandas/{comanda_id}/pagamentos",
-        headers=cabecalho_atendente,
-        json={"forma": "PIX", "valor": "53.00"},
-    )
-    assert paga.status_code == 201, paga.text
-
-    producao = [texto for _parametros, texto in envios if "RELATÓRIO DE PRODUÇÃO" in texto]
-    assert len(producao) == 1, "o adicional não pode abrir um cupom em outra impressora"
-    cupom = producao[0]
-    assert "CHAPA" in cupom
-    linhas = [linha.rstrip() for linha in cupom.splitlines()]
-    i = next(n for n, linha in enumerate(linhas) if linha.startswith("X-Tudo") and linha.endswith("2"))
-    assert linhas[i + 1].strip().startswith("+ Bacon") and linhas[i + 1].endswith("2")
-    # O X-Tudo puro não se funde com o que leva bacon.
-    assert any(linha.startswith("X-Tudo") and linha.endswith("1") for linha in linhas)
-    assert "Adicional - Bacon" not in cupom
-    total = next(linha for linha in linhas if linha.startswith("TOTAL DE ITENS"))
-    assert total.endswith("3")
-
-
 # ----------------------------------------------------------------------
 # Fotos
 # ----------------------------------------------------------------------

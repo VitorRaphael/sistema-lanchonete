@@ -10,11 +10,6 @@ class PerfilUsuario(enum.Enum):
     OPERADOR_CAIXA = "OPERADOR_CAIXA"
 
 
-class StatusMesa(enum.Enum):
-    LIVRE = "LIVRE"
-    OCUPADA = "OCUPADA"
-
-
 class StatusComanda(enum.Enum):
     ABERTA = "ABERTA"
     FECHADA = "FECHADA"

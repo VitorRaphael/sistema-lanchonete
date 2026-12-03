@@ -293,12 +293,12 @@ def test_nao_se_cadastra_produto_dentro_de_categoria_guardada(
 
 
 def test_o_produto_guardado_nao_pode_ser_vendido(
-    cardapio, comandas, lanches, uow, gerente, caixa_aberto, mesa
+    cardapio, comandas, lanches, uow, gerente, caixa_aberto
 ):
     vendido = cardapio.criar_produto("X Burguer", Decimal("13.00"), lanches.id)
     _vender(uow, gerente, caixa_aberto, vendido)
     cardapio.excluir_categoria_em_cascata(lanches.id)
-    comanda = comandas.abrir_por_mesa(mesa.id)
+    comanda = comandas.abrir_balcao()
 
     with pytest.raises(RegraDeNegocioError, match="foi excluído do cardápio"):
         comandas.lancar_item(comanda.id, vendido.id, 1)

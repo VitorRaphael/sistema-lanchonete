@@ -10,13 +10,11 @@ from sistema_lanchonete.domain.enums import (
     PerfilUsuario,
     StatusCaixa,
     StatusComanda,
-    StatusMesa,
     TipoMovimento,
 )
 from sistema_lanchonete.domain.funcionario import Funcionario
 from sistema_lanchonete.domain.impressora import Impressora
 from sistema_lanchonete.domain.item_comanda import ItemComanda
-from sistema_lanchonete.domain.mesa import Mesa
 from sistema_lanchonete.domain.movimento_caixa import MovimentoCaixa
 from sistema_lanchonete.domain.pagamento import Pagamento
 from sistema_lanchonete.domain.produto import Produto
@@ -45,16 +43,6 @@ def test_funcionario(session):
     assert salvo.cargo == "Garçom"
     assert salvo.ativo is True
     assert salvo.saldo_devedor == Decimal("0")
-
-
-def test_mesa(session):
-    mesa = Mesa(numero=1)
-    session.add(mesa)
-    session.commit()
-
-    salva = session.query(Mesa).one()
-    assert salva.numero == 1
-    assert salva.status == StatusMesa.LIVRE
 
 
 def test_impressora_e_categoria(session):
@@ -120,10 +108,9 @@ def test_caixa_e_movimento_caixa(session):
 def test_comanda_item_e_pagamento(session):
     usuario = Usuario(nome="Operador", perfil=PerfilUsuario.OPERADOR_CAIXA)
     atendente = Funcionario(nome="Garçom", cargo="Garçom")
-    mesa = Mesa(numero=5)
     caixa = Caixa(valor_abertura=Decimal("100.00"), aberto_em=datetime(2026, 8, 20, 8, 0))
     categoria = Categoria(nome="Lanches")
-    session.add_all([usuario, atendente, mesa, caixa, categoria])
+    session.add_all([usuario, atendente, caixa, categoria])
     session.flush()
 
     produto = Produto(nome="X-Burger", preco=Decimal("18.00"), categoria_id=categoria.id)
@@ -132,7 +119,6 @@ def test_comanda_item_e_pagamento(session):
 
     comanda = Comanda(
         aberta_em=datetime(2026, 8, 20, 12, 0),
-        mesa_id=mesa.id,
         usuario_id=usuario.id,
         atendente_id=atendente.id,
         caixa_id=caixa.id,
@@ -157,7 +143,6 @@ def test_comanda_item_e_pagamento(session):
 
     salva = session.query(Comanda).one()
     assert salva.status == StatusComanda.ABERTA
-    assert salva.mesa.numero == 5
     assert salva.usuario.nome == "Operador"
     assert salva.atendente.nome == "Garçom"
     assert len(salva.itens) == 1

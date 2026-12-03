@@ -20,7 +20,6 @@ from sistema_lanchonete.repository.idempotencia_repository import IdempotenciaRe
 from sistema_lanchonete.repository.impressora_repository import ImpressoraRepository
 from sistema_lanchonete.repository.item_comanda_repository import ItemComandaRepository
 from sistema_lanchonete.repository.loja_config_repository import LojaConfigRepository
-from sistema_lanchonete.repository.mesa_repository import MesaRepository
 from sistema_lanchonete.repository.movimento_caixa_repository import MovimentoCaixaRepository
 from sistema_lanchonete.repository.pagamento_repository import PagamentoRepository
 from sistema_lanchonete.repository.preferencia_repository import PreferenciaRepository
@@ -50,7 +49,6 @@ class UnitOfWork:
 
         self.usuarios = UsuarioRepository(self.session)
         self.funcionarios = FuncionarioRepository(self.session)
-        self.mesas = MesaRepository(self.session)
         self.comandas = ComandaRepository(self.session)
         self.itens = ItemComandaRepository(self.session)
         self.produtos = ProdutoRepository(self.session)
