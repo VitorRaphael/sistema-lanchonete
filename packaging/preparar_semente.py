@@ -70,7 +70,6 @@ def main() -> int:
         f"  subcategorias ..... {relatorio.subcategorias}\n"
         f"  produtos .......... {relatorio.produtos}\n"
         f"  itens de combo .... {relatorio.componentes_de_combo}\n"
-        f"  mesas ............. {relatorio.mesas}\n"
         f"  fotos ............. {relatorio.fotos} (sem produto, ignoradas: {relatorio.fotos_sem_produto_ignoradas})\n"
     )
     return 0

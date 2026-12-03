@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 
 from sistema_lanchonete.domain.chave_idempotencia import ChaveIdempotencia
 from sistema_lanchonete.domain.comanda import Comanda
-from sistema_lanchonete.domain.enums import StatusComanda
+from sistema_lanchonete.domain.enums import SituacaoPreparo, StatusComanda, TipoAtendimento
 from sistema_lanchonete.domain.item_comanda import ItemComanda
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.domain.usuario import Usuario
@@ -32,6 +32,10 @@ from sistema_lanchonete.services.transacao import transacional
 
 MAX_ADICIONAIS_POR_ITEM = 6
 MAX_QUANTIDADE_DE_ADICIONAL = 5
+
+
+ORIGEM_TOTEM = "TOTEM"
+ORIGEM_BALCAO = "BALCAO"
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +109,35 @@ class PedidoDoTotemAguardando:
     aberta_em: datetime
     total: Decimal
     quantidade_itens: int
+
+
+# A situação de um cartão da fila do caixa.
+NA_FILA_AGUARDANDO_PAGAMENTO = "AGUARDANDO_PAGAMENTO"
+NA_FILA_EM_PREPARO = "EM_PREPARO"
+
+
+@dataclass(frozen=True, slots=True)
+class PedidoNaFila:
+    """Um cartão da fila do caixa: pedido esperando pagamento ou esperando a entrega.
+
+    `numero` é o número do pedido no turno, que também é a senha de chamada.
+    `total` é a mesma soma de `calcular_total_a_pagar` e `quantidade_itens`
+    conta unidades, só dos itens não cancelados.
+    """
+
+    comanda_id: int
+    numero: int | None
+    nome_cliente: str | None
+    origem: str
+    situacao: str
+    # Quando entrou na situação: a criação (aguardando) ou o pagamento (em preparo).
+    desde: datetime
+    total: Decimal
+    quantidade_itens: int
+
+    @property
+    def aguardando_pagamento(self) -> bool:
+        return self.situacao == NA_FILA_AGUARDANDO_PAGAMENTO
 
 
 @dataclass(frozen=True, slots=True)
@@ -343,6 +376,70 @@ class ComandaService:
             )
             for comanda in do_totem
         ]
+
+    def fila(self) -> list[PedidoNaFila]:
+        """A fila do caixa: primeiro os que esperam pagamento, depois os em preparo.
+
+        Cada grupo do mais antigo para o mais novo. Pedido aberto sem nenhum item
+        (um balcão que ainda não recebeu o primeiro) não entra: não há o que cobrar.
+        Duas consultas de itens no total, qualquer que seja o tamanho da fila.
+        """
+        aguardando = sorted(self.uow.comandas.listar_balcao_em_uso(), key=lambda c: (c.aberta_em, c.id))
+        em_preparo = self.uow.comandas.listar_em_preparo()
+        itens_por_comanda: dict[int, list[ItemComanda]] = {c.id: [] for c in aguardando + em_preparo}
+        for item in self.uow.itens.listar_por_comandas(list(itens_por_comanda)):
+            itens_por_comanda[item.comanda_id].append(item)
+
+        def cartao(comanda: Comanda, situacao: str, desde: datetime) -> PedidoNaFila:
+            itens = itens_por_comanda[comanda.id]
+            return PedidoNaFila(
+                comanda_id=comanda.id,
+                numero=comanda.numero_pedido,
+                nome_cliente=comanda.nome_cliente,
+                origem=comanda.origem or ORIGEM_BALCAO,
+                situacao=situacao,
+                desde=desde,
+                total=self._somar_itens(itens),
+                quantidade_itens=sum(item.quantidade for item in itens if not item.cancelado),
+            )
+
+        return [
+            cartao(c, NA_FILA_AGUARDANDO_PAGAMENTO, c.aberta_em)
+            for c in aguardando
+            if any(not item.cancelado for item in itens_por_comanda[c.id])
+        ] + [cartao(c, NA_FILA_EM_PREPARO, c.fechada_em or c.aberta_em) for c in em_preparo]
+
+    def entregues_recentes(self, limite: int = 8) -> list[Comanda]:
+        """Os últimos pedidos entregues, para reabrir um "Marcar como entregue" errado."""
+        return self.uow.comandas.listar_entregues_recentes(limite)
+
+    def marcar_entregue(self, comanda_id: int) -> Comanda:
+        """Pedido em preparo foi entregue ao cliente: o cartão sai da fila."""
+        self.auth.usuario_atual()
+        comanda = self.buscar(comanda_id)
+        if comanda.preparo is not SituacaoPreparo.EM_PREPARO:
+            raise RegraDeNegocioError(f"O pedido {self._rotulo(comanda)} não está em preparo.")
+        comanda.preparo = SituacaoPreparo.ENTREGUE
+        comanda.entregue_em = datetime.now()
+        self.uow.comandas.salvar(comanda)
+        self.uow.commit()
+        return comanda
+
+    def desfazer_entrega(self, comanda_id: int) -> Comanda:
+        """Volta um pedido entregue por engano para "Em preparo". Não mexe no dinheiro."""
+        self.auth.usuario_atual()
+        comanda = self.buscar(comanda_id)
+        if comanda.preparo is not SituacaoPreparo.ENTREGUE:
+            raise RegraDeNegocioError(f"O pedido {self._rotulo(comanda)} não está marcado como entregue.")
+        comanda.preparo = SituacaoPreparo.EM_PREPARO
+        comanda.entregue_em = None
+        self.uow.comandas.salvar(comanda)
+        self.uow.commit()
+        return comanda
+
+    @staticmethod
+    def _rotulo(comanda: Comanda) -> str:
+        return str(comanda.numero_pedido) if comanda.numero_pedido is not None else f"#{comanda.id}"
 
     def listar_itens(self, comanda_id: int) -> list[ItemComanda]:
         self.buscar(comanda_id)
@@ -658,25 +755,7 @@ class ComandaService:
 
         for _tentativa in range(3):
             try:
-                caixa = self.uow.caixas.buscar_aberto()
-                if caixa is None:
-                    raise RegraDeNegocioError(
-                        "Não há caixa aberto. Abra o caixa antes de iniciar uma comanda."
-                    )
-                usuario = self.auth.usuario_atual()
-                numero_pedido = self.uow.comandas.maior_numero_pedido_do_caixa(caixa.id) + 1
-                comanda = Comanda(
-                    status=StatusComanda.ABERTA,
-                    aberta_em=datetime.now(),
-                    usuario_id=usuario.id,
-                    caixa_id=caixa.id,
-                    origem="TOTEM",
-                    numero_pedido=numero_pedido,
-                    nome_cliente=nome_limpo,
-                    tipo_consumo=consumo_limpo,
-                )
-                self.uow.comandas.salvar(comanda)
-                self._lancar_itens_sem_commit(comanda, itens)
+                comanda = self._novo_pedido_numerado(ORIGEM_TOTEM, itens, nome_limpo, consumo_limpo)
                 self.uow.idempotencia.salvar(
                     ChaveIdempotencia(
                         chave=chave,
@@ -699,6 +778,63 @@ class ComandaService:
         raise RegraDeNegocioError(
             "Não foi possível gerar o número do pedido agora. Tente novamente."
         )
+
+    def criar_pedido_balcao(
+        self, itens: Sequence[ItemParaLancar], *, nome_cliente: str | None = None
+    ) -> Comanda:
+        """Cria o pedido do "+ Pedido Balcão" já com os itens, numa transação só.
+
+        Usa a mesma sequência de números do totem: o número é também a senha de
+        chamada. O pedido nasce aguardando pagamento, como o do totem; quem o
+        criou abre o recebimento logo em seguida.
+        """
+        if not itens:
+            raise RegraDeNegocioError("Escolha pelo menos um item para o pedido.")
+        nome_limpo = self._limpar_texto(nome_cliente)
+        if nome_limpo is not None:
+            nome_limpo = nome_limpo[:40]
+        for _tentativa in range(3):
+            try:
+                comanda = self._novo_pedido_numerado(ORIGEM_BALCAO, itens, nome_limpo, None)
+                self.uow.commit()
+                return comanda
+            except IntegrityError:
+                self.uow.rollback()
+            except Exception:
+                self.uow.rollback()
+                raise
+        raise RegraDeNegocioError("Não foi possível gerar o número do pedido agora. Tente novamente.")
+
+    def _novo_pedido_numerado(
+        self,
+        origem: str,
+        itens: Sequence[ItemParaLancar],
+        nome_cliente: str | None,
+        tipo_consumo: str | None,
+    ) -> Comanda:
+        """Grava (sem commit) um pedido com o próximo número do turno e os itens.
+
+        A unicidade (`caixa_id`, `numero_pedido`) é do banco: dois totens
+        pedindo no mesmo instante fazem um deles levar `IntegrityError`, e quem
+        chama tenta de novo com o número seguinte.
+        """
+        caixa = self.uow.caixas.buscar_aberto()
+        if caixa is None:
+            raise RegraDeNegocioError("Não há caixa aberto. Abra o caixa antes de iniciar uma comanda.")
+        usuario = self.auth.usuario_atual()
+        comanda = Comanda(
+            status=StatusComanda.ABERTA,
+            aberta_em=datetime.now(),
+            usuario_id=usuario.id,
+            caixa_id=caixa.id,
+            origem=origem,
+            numero_pedido=self.uow.comandas.maior_numero_pedido_do_caixa(caixa.id) + 1,
+            nome_cliente=nome_cliente,
+            tipo_consumo=tipo_consumo,
+        )
+        self.uow.comandas.salvar(comanda)
+        self._lancar_itens_sem_commit(comanda, itens)
+        return comanda
 
     def _pedido_totem_existente(self, registro: ChaveIdempotencia) -> PedidoTotemCriado:
         if registro.escopo != "PEDIDO_TOTEM":
@@ -879,6 +1015,7 @@ class ComandaService:
 
         comanda.status = StatusComanda.FECHADA
         comanda.fechada_em = datetime.now()
+        comanda.preparo = self._situacao_ao_pagar(comanda.id)
         self.uow.comandas.salvar(comanda)
 
         # A baixa de estoque que o Java fazia aqui entra só na V2 (§5 do backlog).
@@ -886,6 +1023,13 @@ class ComandaService:
         if confirmar:
             self.uow.commit()
         return comanda
+
+    def _situacao_ao_pagar(self, comanda_id: int) -> SituacaoPreparo:
+        """`EM_PREPARO` se algum item não cancelado é da chapa; senão `SEM_PREPARO`."""
+        for item in self.uow.itens.listar_por_comanda(comanda_id):
+            if not item.cancelado and item.produto.tipo_atendimento is TipoAtendimento.PREPARO_LOCAL:
+                return SituacaoPreparo.EM_PREPARO
+        return SituacaoPreparo.SEM_PREPARO
 
     def _exigir_que_o_total_cubra_o_pago(self, item: ItemComanda, unidades: int | None = None) -> None:
         """Recusa tirar da conta o que faria o total ficar abaixo do já recebido.

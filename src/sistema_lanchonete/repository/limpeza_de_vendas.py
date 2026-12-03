@@ -16,13 +16,13 @@ antes da comanda, comanda antes do caixa), com as chaves estrangeiras ligadas:
 se um dia uma tabela de cadastro passar a apontar para uma venda, o `DELETE`
 falha e a transação inteira volta, em vez de deixar referência quebrada.
 
-E dois valores que só existem por causa dessas linhas: o saldo devedor de
-consumo interno de cada funcionário, e mesa marcada como ocupada.
+E um valor que só existe por causa dessas linhas: o saldo devedor de consumo
+interno de cada funcionário.
 
 ## O que fica
 
 Cardápio (categorias, subcategorias, produtos, combos e as fotos em disco),
-mesas, funcionários, logins, as senhas da loja, impressoras e preferências. Não
+funcionários, logins, as senhas da loja, impressoras e preferências. Não
 existe cadastro de cliente no programa.
 
 ## Contadores
@@ -71,7 +71,6 @@ class RelatorioDaLimpeza:
     copia_de_seguranca: Path
     apagadas: dict[str, int]
     funcionarios_com_saldo_zerado: int
-    mesas_liberadas: int
 
 
 def contar_movimento(banco: Path) -> dict[str, int]:
@@ -113,7 +112,6 @@ def limpar_vendas(banco: Path, *, agora: datetime | None = None) -> RelatorioDaL
                 zerados = conexao.execute(
                     "UPDATE funcionarios SET saldo_devedor = 0 WHERE saldo_devedor <> 0"
                 ).rowcount
-                liberadas = conexao.execute("UPDATE mesas SET status = 'LIVRE' WHERE status <> 'LIVRE'").rowcount
                 orfaos = conexao.execute("PRAGMA foreign_key_check").fetchall()
                 if orfaos:
                     raise LimpezaRecusada(f"O banco ficaria com {len(orfaos)} referência(s) quebrada(s): {orfaos[:5]}")
@@ -135,7 +133,6 @@ def limpar_vendas(banco: Path, *, agora: datetime | None = None) -> RelatorioDaL
         copia_de_seguranca=copia,
         apagadas=apagadas,
         funcionarios_com_saldo_zerado=zerados,
-        mesas_liberadas=liberadas,
     )
 
 

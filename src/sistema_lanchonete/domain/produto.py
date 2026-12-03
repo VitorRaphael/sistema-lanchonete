@@ -1,8 +1,9 @@
 from decimal import Decimal
 
-from sqlalchemy import Boolean, ForeignKey, Numeric, String
+from sqlalchemy import Boolean, Enum, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from sistema_lanchonete.domain.enums import TipoAtendimento
 from sistema_lanchonete.repository.base import Base
 
 
@@ -36,6 +37,10 @@ class Produto(Base):
     # desativado sumir do Cardápio — e aí não haveria como reativá-lo.
     arquivado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_combo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Pronto (sai na hora) ou da chapa (comanda de preparo + senha). Ver `TipoAtendimento`.
+    tipo_atendimento: Mapped[TipoAtendimento] = mapped_column(
+        Enum(TipoAtendimento), default=TipoAtendimento.PRONTO, nullable=False
+    )
     categoria_id: Mapped[int] = mapped_column(ForeignKey("categorias.id"), nullable=False, index=True)
     imagem_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # A subdivisão do produto dentro da categoria (§9.9). `NULL` é o estado

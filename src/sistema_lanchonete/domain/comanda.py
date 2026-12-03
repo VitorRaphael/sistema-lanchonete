@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from sistema_lanchonete.domain.enums import StatusComanda
+from sistema_lanchonete.domain.enums import SituacaoPreparo, StatusComanda
 from sistema_lanchonete.repository.base import Base
 
 
@@ -27,6 +27,9 @@ class Comanda(Base):
     numero_pedido: Mapped[int | None] = mapped_column(Integer, nullable=True)
     nome_cliente: Mapped[str | None] = mapped_column(String(40), nullable=True)
     tipo_consumo: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # O eixo da entrega (ver `SituacaoPreparo`): `None` até o pagamento.
+    preparo: Mapped[SituacaoPreparo | None] = mapped_column(Enum(SituacaoPreparo), nullable=True, index=True)
+    entregue_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     @property
     def numero_totem(self) -> str | None:

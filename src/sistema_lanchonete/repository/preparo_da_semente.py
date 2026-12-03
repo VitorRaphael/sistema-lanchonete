@@ -71,7 +71,6 @@ class RelatorioDaSemente:
     subcategorias: int
     produtos: int
     componentes_de_combo: int
-    mesas: int
     fotos: int
     fotos_sem_produto_ignoradas: int
 
@@ -191,7 +190,6 @@ def _contagens(conexao: sqlite3.Connection) -> dict[str, int]:
         "subcategorias": contar("SELECT COUNT(*) FROM subcategorias"),
         "produtos": contar("SELECT COUNT(*) FROM produtos WHERE arquivado = 0"),
         "componentes_de_combo": contar("SELECT COUNT(*) FROM combo_itens"),
-        "mesas": contar("SELECT COUNT(*) FROM mesas"),
     }
 
 

@@ -2,7 +2,7 @@ from sqlalchemy import func, select
 
 
 from sistema_lanchonete.domain.comanda import Comanda
-from sistema_lanchonete.domain.enums import StatusComanda
+from sistema_lanchonete.domain.enums import SituacaoPreparo, StatusComanda
 from sistema_lanchonete.repository.base import Repository
 
 
@@ -35,6 +35,25 @@ class ComandaRepository(Repository[Comanda]):
         """Maior `numero_pedido` já emitido neste turno, ou 0 se nenhum."""
         stmt = select(func.max(Comanda.numero_pedido)).where(Comanda.caixa_id == caixa_id)
         return int(self.session.scalar(stmt) or 0)
+
+    def listar_em_preparo(self) -> list[Comanda]:
+        """Pedidos pagos esperando a entrega, do pago há mais tempo para o mais novo."""
+        stmt = (
+            select(Comanda)
+            .where(Comanda.status == StatusComanda.FECHADA, Comanda.preparo == SituacaoPreparo.EM_PREPARO)
+            .order_by(Comanda.fechada_em, Comanda.id)
+        )
+        return list(self.session.scalars(stmt))
+
+    def listar_entregues_recentes(self, limite: int) -> list[Comanda]:
+        """Os últimos pedidos marcados como entregues, o mais recente primeiro."""
+        stmt = (
+            select(Comanda)
+            .where(Comanda.preparo == SituacaoPreparo.ENTREGUE)
+            .order_by(Comanda.entregue_em.desc(), Comanda.id.desc())
+            .limit(limite)
+        )
+        return list(self.session.scalars(stmt))
 
     def listar_por_caixa(self, caixa_id: int) -> list[Comanda]:
         stmt = select(Comanda).where(Comanda.caixa_id == caixa_id).order_by(Comanda.id)

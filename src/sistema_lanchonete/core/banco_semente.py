@@ -1,7 +1,7 @@
 """A semente do banco: o cardápio pronto que viaja dentro do `.exe`.
 
 Não confundir com `repository/seed.py`. Aquele é o povoamento **de fábrica**,
-escrito em código (60 mesas, dois turnos, um cardápio de exemplo) e rodado em
+escrito em código (dois turnos e um cardápio de exemplo) e rodado em
 banco que nasce vazio. A semente é o **banco de verdade do Vitor** — o cardápio
 que ele montou na tela, com subcategorias, combos, senhas e as fotos —,
 copiado na hora do build (`repository/preparo_da_semente.py`) e embutido no

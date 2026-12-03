@@ -19,7 +19,7 @@ from sistema_lanchonete.repository.limpeza_de_vendas import LimpezaRecusada, con
 from sistema_lanchonete.repository.preparo_da_semente import TABELAS_DE_MOVIMENTO, preparar_semente
 
 RAIZ = Path(sistema_lanchonete.__file__).resolve().parents[2]
-CADASTRO = ("categorias", "subcategorias", "produtos", "combo_itens", "mesas", "funcionarios", "usuarios",
+CADASTRO = ("categorias", "subcategorias", "produtos", "combo_itens", "funcionarios", "usuarios",
             "loja_config", "impressoras", "preferencias")
 
 
@@ -48,13 +48,12 @@ def banco(tmp_path, banco_migrado) -> Path:
             """
             INSERT INTO categorias (id, nome, ativo) VALUES (1, 'Lanches', 1);
             INSERT INTO produtos (id, nome, preco, custo, ativo, is_combo, categoria_id) VALUES (1, 'X-Tudo', 30, 12, 1, 0, 1);
-            INSERT INTO mesas (id, numero, status) VALUES (1, 1, 'OCUPADA'), (2, 2, 'LIVRE');
             INSERT INTO usuarios (id, nome, perfil, ativo) VALUES (7, 'Caixa', 'GERENTE', 1);
             INSERT INTO funcionarios (id, nome, ativo, saldo_devedor) VALUES (3, 'Zé', 1, 18.50), (4, 'Ana', 1, 0);
             INSERT INTO impressoras (id, nome, tipo_conexao, colunas, ativa, padrao) VALUES (1, 'Balcão', 'ARQUIVO', 48, 1, 1);
             INSERT INTO preferencias (chave, valor) VALUES ('tema', 'escuro');
             INSERT INTO caixas (id, status, valor_abertura, aberto_em, aberto_por_id) VALUES (40, 'ABERTO', 100, '2026-09-20 17:00', 7);
-            INSERT INTO comandas (id, status, aberta_em, mesa_id, caixa_id, usuario_id) VALUES (90, 'ABERTA', '2026-09-20 18:00', 1, 40, 7);
+            INSERT INTO comandas (id, status, aberta_em, caixa_id, usuario_id) VALUES (90, 'ABERTA', '2026-09-20 18:00', 40, 7);
             INSERT INTO itens_comanda (id, quantidade, preco_unit_congelado, cancelado, comanda_id, produto_id) VALUES (300, 2, 30, 0, 90, 1);
             INSERT INTO pagamentos (id, forma, valor, registrado_em, comanda_id, valor_quitado, funcionario_consumo_id) VALUES (55, 'CONSUMO_INTERNO', 18.50, '2026-09-20 19:00', 90, 18.50, 3);
             INSERT INTO consumo_sessao_assinaturas (id, id_funcionario, id_sessao, data_hora, valor_total_sessao, traco_json, id_pagamento) VALUES (2, 3, 'a1b2', '2026-09-20 19:00', 18.50, '{}', 55);
@@ -88,7 +87,7 @@ def test_apaga_toda_tabela_de_venda(banco):
 
 
 def test_cadastro_sai_exatamente_como_entrou(banco):
-    antes = {tabela: _linhas(banco, tabela) for tabela in CADASTRO if tabela not in ("mesas", "funcionarios")}
+    antes = {tabela: _linhas(banco, tabela) for tabela in CADASTRO if tabela != "funcionarios"}
 
     limpar_vendas(banco)
 
@@ -96,7 +95,7 @@ def test_cadastro_sai_exatamente_como_entrou(banco):
     assert antes["produtos"] and antes["preferencias"] and antes["impressoras"]
 
 
-def test_saldo_de_consumo_e_mesa_ocupada_voltam_ao_zero(banco):
+def test_saldo_de_consumo_volta_ao_zero(banco):
     relatorio = limpar_vendas(banco)
 
     with closing(sqlite3.connect(banco)) as conexao:
@@ -104,12 +103,7 @@ def test_saldo_de_consumo_e_mesa_ocupada_voltam_ao_zero(banco):
             (3, "Zé", 0),
             (4, "Ana", 0),
         ]
-        assert conexao.execute("SELECT numero, status FROM mesas ORDER BY numero").fetchall() == [
-            (1, "LIVRE"),
-            (2, "LIVRE"),
-        ]
     assert relatorio.funcionarios_com_saldo_zerado == 1
-    assert relatorio.mesas_liberadas == 1
 
 
 def test_primeira_venda_depois_da_limpeza_e_a_numero_1(banco):
@@ -132,7 +126,6 @@ def test_numeracao_volta_ao_1_mesmo_com_autoincrement(tmp_path):
             """
             CREATE TABLE caixas (id INTEGER PRIMARY KEY AUTOINCREMENT, status TEXT);
             CREATE TABLE funcionarios (id INTEGER PRIMARY KEY, saldo_devedor NUMERIC);
-            CREATE TABLE mesas (id INTEGER PRIMARY KEY, status TEXT);
             INSERT INTO caixas (id, status) VALUES (41, 'FECHADO');
             """
         )
@@ -202,4 +195,4 @@ def test_banco_limpo_vira_semente_aceita(banco, tmp_path):
 
     relatorio = preparar_semente(banco, tmp_path / "semente")
 
-    assert relatorio.produtos == 1 and relatorio.mesas == 2
+    assert relatorio.produtos == 1

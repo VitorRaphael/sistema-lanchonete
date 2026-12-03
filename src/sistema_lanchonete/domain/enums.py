@@ -16,6 +16,32 @@ class StatusComanda(enum.Enum):
     CANCELADA = "CANCELADA"
 
 
+class TipoAtendimento(enum.Enum):
+    """Como o produto chega ao cliente.
+
+    `PRONTO` sai na hora, no balcão (expositor, bebida, doce e o que só é
+    aquecido). `PREPARO_LOCAL` é feito na chapa: o pedido que tem um deles
+    imprime a comanda de preparo e a senha, e espera ser marcado como entregue.
+    """
+
+    PRONTO = "PRONTO"
+    PREPARO_LOCAL = "PREPARO_LOCAL"
+
+
+class SituacaoPreparo(enum.Enum):
+    """O eixo da ENTREGA do pedido, independente do eixo do dinheiro (`StatusComanda`).
+
+    Nasce no pagamento: `SEM_PREPARO` quando todo item é `PRONTO` (entregue na
+    hora), `EM_PREPARO` quando há pelo menos um item da chapa. "Marcar como
+    entregue" leva a `ENTREGUE`, e "Desfazer" traz de volta a `EM_PREPARO` sem
+    tocar no dinheiro. Pedido ainda não pago não tem situação (`None`).
+    """
+
+    SEM_PREPARO = "SEM_PREPARO"
+    EM_PREPARO = "EM_PREPARO"
+    ENTREGUE = "ENTREGUE"
+
+
 class FormaPagamento(enum.Enum):
     CREDITO = "CREDITO"
     DEBITO = "DEBITO"
