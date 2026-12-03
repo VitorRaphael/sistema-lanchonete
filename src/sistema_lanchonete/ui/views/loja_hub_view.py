@@ -26,7 +26,6 @@ _SECAO_CATALOGO = (
     ("Impressoras", "Recibo, produção e impressora padrão", "⎙"),
 )
 _SECAO_EQUIPE = (
-    ("Funcionários", "Cargos, status e consumo interno", "F"),
     ("Relatórios", "Histórico de turnos e faturamento", "▤"),
     ("Configurações", "Seleção de temas e preferências gerais", "⚙"),
 )

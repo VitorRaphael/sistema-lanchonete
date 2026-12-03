@@ -25,8 +25,6 @@ from sistema_lanchonete.ui.main_window import MainWindow
 from sistema_lanchonete.ui.rotulo_identidade import IdentidadeDoTurno
 from sistema_lanchonete.ui.widgets.abertura_caixa_dialog import AberturaCaixaDialog
 from sistema_lanchonete.ui.widgets.fechamento_caixa_dialog import FechamentoCaixaDialog
-from sistema_lanchonete.ui.widgets.funcionario_dialog import FuncionarioDialog
-from tests.conftest import PIN_GERENTE
 
 NOITE = "Caixa Turno - Noite"
 
@@ -67,7 +65,6 @@ def _cabecalhos(janela: MainWindow) -> dict[str, str]:
         "Central de Loja": janela._loja_hub_view._breadcrumb.text(),
         "Impressoras": janela._impressoras_view._breadcrumb.text(),
         "Relatórios": janela._relatorios_view._label_breadcrumb.text(),
-        "Funcionários": janela._funcionarios_view._label_eyebrow.text(),
     }
 
 
@@ -142,20 +139,6 @@ def _fechar_caixa_pela_tela(qapp, janela: MainWindow) -> None:
     )
 
 
-def _renomear_pela_tela(qapp, janela: MainWindow, funcionario_id: int, nome: str) -> None:
-    """O "Editar" de Funcionários com o modal de verdade, trocando só o nome."""
-    view = janela._funcionarios_view
-    view.atualizar()
-
-    def trocar_o_nome(modal: FuncionarioDialog) -> None:
-        modal._campo_nome.setText(nome)
-        modal.accept()
-
-    _operar_modal(
-        qapp, view, FuncionarioDialog, trocar_o_nome, lambda: view._editar_id(funcionario_id)
-    )
-
-
 # ---------------------------------------------------------------------------
 # A fonte
 # ---------------------------------------------------------------------------
@@ -216,37 +199,6 @@ def test_fechar_o_caixa_devolve_os_cabecalhos_ao_operador_sem_navegar(
 
     assert janela._caixa_view._caixa_id is None, "o caixa não fechou"
     _todos_dizem(janela, f"{NOITE} · Gerente")
-
-
-def test_renomear_em_funcionarios_renomeia_o_turno_em_todos_os_cabecalhos(
-    qapp, janela, operador_da_noite, caixas_service
-):
-    """"Deve ser o que eu editar e deixar editado": o nome escrito em
-    Funcionários vira o nome do turno aberto, em todo cabeçalho, na hora."""
-    login, pessoa = operador_da_noite
-    _entrar(janela, login)
-    _abrir_caixa_pela_tela(qapp, janela)
-
-    _renomear_pela_tela(qapp, janela, pessoa.id, "Caixa")
-
-    _todos_dizem(janela, "Caixa")
-    assert caixas_service.identificacao_turno(caixas_service.buscar_aberto()) == "Caixa"
-
-
-def test_o_nome_editado_chega_ao_dropdown_do_login(qapp, janela, operador_da_noite):
-    """O login é o mesmo cadastro: quem sai e volta escolhe "Caixa", e o nome
-    antigo não sobra na lista."""
-    login, pessoa = operador_da_noite
-    _entrar(janela, login)
-
-    _renomear_pela_tela(qapp, janela, pessoa.id, "Caixa")
-    janela._deslogar_agora()
-    janela._login_view._carregar_usuarios()
-
-    combo = janela._login_view._combo_usuario
-    nomes = [combo.itemText(indice) for indice in range(combo.count())]
-    assert "Caixa" in nomes
-    assert NOITE not in nomes
 
 
 def test_sair_apaga_o_nome_de_todos_os_cabecalhos(qapp, janela, operador_da_noite):

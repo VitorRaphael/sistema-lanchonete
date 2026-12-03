@@ -115,7 +115,7 @@ def test_as_formas_de_pagamento_ja_aparecem_junto_com_os_itens(qapp, comandas, p
     try:
         painel = dialogo.pagamento
         assert painel.embutido and not painel.isWindow(), "o recebimento mora dentro da janela do pedido"
-        assert [c._rotulo.text() for c in painel._cartoes_forma.values()] == ["Dinheiro", "Pix", "Débito", "Crédito", "Consumo"]
+        assert [c._rotulo.text() for c in painel._cartoes_forma.values()] == ["Dinheiro", "Pix", "Débito", "Crédito"]
         assert painel._campo_valor.valor() == comandas.calcular_total(comanda.id), "o campo já vem com o valor do pedido"
         assert painel._botao_registrar.isDefault(), "Enter registra"
         assert painel._botao_voltar.isHidden() and painel._titulo.isHidden()

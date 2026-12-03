@@ -19,7 +19,7 @@ Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
 
 - [x] **P0** Importar a base, trocar o nome do pacote, do comando e das pastas de dados.
 - [x] **P1** Tirar as mesas (domínio, serviços, telas, API, sementes, testes), a API do garçom e a oferta inteligente; ícone neutro.
-- [ ] **P2** Tirar o garçom, o funcionário e o consumo interno (assinatura, quitação, saldo devedor) e a oferta inteligente do totem.
+- [ ] **P2** Tirar o garçom, o funcionário e o consumo interno (assinatura, quitação, saldo devedor). *Parcial:* saíram da tela (Funcionários e a forma "Consumo"); o código sai depois da demo, antes da loja.
 - [ ] **P3** Tema neutro, sem a logo e as cores de outra loja; marca vinda da configuração.
 - [ ] **P4** Produto com `tipo_atendimento` (`PRONTO`/`PREPARO_LOCAL`); pedido com o eixo da entrega.
 - [ ] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto.

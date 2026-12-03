@@ -70,7 +70,6 @@ from sistema_lanchonete.ui.widgets.cardapio_cartoes import (
     GLIFO_CARTAO,
     GLIFO_CEDULA,
     GLIFO_CELULAR,
-    GLIFO_PESSOA,
     GLIFO_VISTO,
     BotaoComGlifo,
     GlifoSolto,
@@ -91,7 +90,6 @@ FORMAS = (
     (FormaPagamento.PIX, "Pix", GLIFO_CELULAR),
     (FormaPagamento.DEBITO, "Débito", GLIFO_CARTAO),
     (FormaPagamento.CREDITO, "Crédito", GLIFO_CARTAO),
-    (FormaPagamento.CONSUMO_INTERNO, "Consumo", GLIFO_PESSOA),
 )
 
 # Em quantas pessoas a conta pode ser dividida na tela. Seis é o que cabe numa

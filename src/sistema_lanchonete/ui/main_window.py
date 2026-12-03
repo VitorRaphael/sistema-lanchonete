@@ -43,7 +43,6 @@ from sistema_lanchonete.ui.theme.logo import carregar_logo_scooby
 from sistema_lanchonete.ui.views.caixa_view import CaixaView
 from sistema_lanchonete.ui.views.cardapio_view import CardapioView
 from sistema_lanchonete.ui.views.configuracoes_view import ConfiguracoesView
-from sistema_lanchonete.ui.views.funcionarios_view import FuncionariosView
 from sistema_lanchonete.ui.views.impressoras_view import ImpressorasView
 from sistema_lanchonete.ui.views.loja_hub_view import LojaHubView
 from sistema_lanchonete.ui.views.login_view import LoginView
@@ -62,7 +61,7 @@ from sistema_lanchonete.ui.widgets.troca_senha_padrao_dialog import TrocaSenhaPa
 # acesso e tranca de novo assim que qualquer um deles é abandonado por fora
 # da área da Loja (ex.: clique direto em "Pedidos"). "Configurações" entra aqui
 # porque é card do hub: abri-la e voltar não pode trancar a Loja (A1-01).
-_ROTULOS_LOJA = {"Loja", "Cardápio", "Impressoras", "Funcionários", "Relatórios", "Configurações"}
+_ROTULOS_LOJA = {"Loja", "Cardápio", "Impressoras", "Relatórios", "Configurações"}
 
 # Módulos alcançados só a partir de um card da Central de Loja (todo
 # `_ROTULOS_LOJA` menos o próprio hub): mostram a barra "← Central de Loja" (ver
@@ -124,7 +123,6 @@ class MainWindow(QMainWindow):
         self._identidade = IdentidadeDoTurno(auth_service, caixa_service, self)
         self._identidade.rotulo_mudou.connect(self._mostrar_identidade)
         self._caixa_view.turno_alterado.connect(self._identidade.recalcular)
-        self._funcionarios_view.cadastro_alterado.connect(self._identidade.recalcular)
 
         # O caminho de volta (V2 Fase 2): o pedido lançado no celular do garçom
         # aparece na tela sem ninguém recarregar nada. `None` quando o servidor
@@ -167,9 +165,6 @@ class MainWindow(QMainWindow):
 
         self._caixa_view = CaixaView(caixa_service, self._impressao)
         self._cardapio_view = CardapioView(cardapio_service)
-        self._funcionarios_view = FuncionariosView(
-            self._funcionarios, self._pagamentos, auth_service
-        )
         self._impressoras_view = ImpressorasView(cardapio_service, self._impressao)
         self._relatorios_view = RelatoriosView(
             caixa_service, auth_service, self._impressao, self._funcionarios
@@ -190,7 +185,6 @@ class MainWindow(QMainWindow):
             self._fila_view,
             self._caixa_view,
             self._cardapio_view,
-            self._funcionarios_view,
             self._impressoras_view,
             self._relatorios_view,
             self._configuracoes_view,
@@ -257,7 +251,6 @@ class MainWindow(QMainWindow):
             # só não tem UI pra consultar por enquanto. Ver HistoricoCaixaView.
             "Loja": lambda: (self._loja_hub_view, lambda: None),
             "Cardápio": lambda: (self._cardapio_view, self._cardapio_view.atualizar),
-            "Funcionários": lambda: (self._funcionarios_view, self._funcionarios_view.atualizar),
             "Impressoras": lambda: (self._impressoras_view, self._impressoras_view.atualizar),
             "Relatórios": lambda: (self._relatorios_view, self._relatorios_view.atualizar),
             "Configurações": lambda: (self._configuracoes_view, lambda: None),
@@ -475,7 +468,6 @@ class MainWindow(QMainWindow):
         self._loja_hub_view.definir_usuario(maiusculo)
         self._impressoras_view.definir_usuario(maiusculo)
         self._relatorios_view.definir_usuario(maiusculo)
-        self._funcionarios_view.definir_usuario(maiusculo)
 
     def _ao_logar(self, usuario: Usuario) -> None:
         # Só na loja: no PVD teste as senhas de fábrica valem (ver
