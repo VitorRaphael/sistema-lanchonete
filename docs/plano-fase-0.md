@@ -22,15 +22,15 @@ Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
 - [ ] **P2** Tirar o garçom, o funcionário e o consumo interno (assinatura, quitação, saldo devedor). *Parcial:* saíram da tela (Funcionários e a forma "Consumo"); o código sai depois da demo, antes da loja.
 - [x] **P3** Tema neutro (azul e cinza-frio), sem a logo e as cores de outra loja; nome da loja vindo de Configurações e logo de `<pasta de dados>/marca/logo.png`.
 - [x] **P4** Produto com `tipo_atendimento` (`PRONTO`/`PREPARO_LOCAL`); pedido com o eixo da entrega (`preparo`, `entregue_em`), marcar como entregue, Desfazer, fila e pedido de balcão na mesma sequência do totem.
-- [ ] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto.
+- [x] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto. O totem não imprime mais ao criar; tudo sai depois do pagamento, e só se houver item da chapa.
 - [x] **P6** Base de migração nova: `0001_inicial`, gerada dos modelos e conferida contra o schema antigo (restrições e valores padrão do banco mantidos). Um teste acusa modelo sem migração.
 - [ ] **P7** App mobile só com o totem: tema neutro, número em destaque, inatividade (30 s + 10 s), identificador e chave próprios.
 - [ ] **P8** Banco de demonstração com cardápio fictício de lanchonete.
 
 ## Pendências anotadas no caminho
-- P5: recriar os testes de impressão do totem no fluxo novo (só imprime ao
-  receber; adicional embaixo do lanche; comanda de preparo só com os itens de
-  preparo) e o teste do aviso de pedido novo na fila (o antigo usava a API do garçom).
+- Depois da demo: o pedido de balcão não tem adicional nem observação (V1); a
+  dona diz se faz falta. `imprimir_comanda` (mecânica herdada, imprime todos os
+  itens) sai junto com o código da mesa, no fim do P2.
 - P8: `tools/ambiente_de_teste.py` e `tools/resetar_banco.py` ainda falam de mesas; refazer com o cardápio de demonstração.
 - P7: recriar o teste que compara os textos de pareamento do caixa e do app.
 - Python fixado (o CI usa 3.12; o venv local é 3.14): decidir e congelar a versão do `.exe`.

@@ -136,7 +136,7 @@ def todas_as_telas(
     """
     telas = {
         "Login": LoginView(auth),
-        "Pedidos": FilaView(comandas, pagamentos, impressao),
+        "Pedidos": FilaView(comandas, pagamentos, impressao, cardapio.listar_produtos_para_lancamento),
         "Caixa": CaixaView(caixas_service, impressao),
         "Histórico de Caixa": HistoricoCaixaView(caixas_service, auth, impressao, funcionarios),
         "Dashboard Mensal": DashboardMensalView(caixas_service, funcionarios),

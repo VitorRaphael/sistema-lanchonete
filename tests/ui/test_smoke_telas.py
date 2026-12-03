@@ -54,7 +54,7 @@ def test_telas_com_dado_real_montam(
 ):
     """O caminho oposto do teste acima: com caixa aberto e produto no
     banco, as telas que dependem desse estado precisam recarregar sem erro."""
-    fila_view = FilaView(comandas, pagamentos, impressao)
+    fila_view = FilaView(comandas, pagamentos, impressao, cardapio.listar_produtos_para_lancamento)
     fila_view.carregar()
 
     caixa_view = CaixaView(caixas_service, impressao)

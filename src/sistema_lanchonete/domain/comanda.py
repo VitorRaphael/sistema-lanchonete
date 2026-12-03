@@ -32,6 +32,13 @@ class Comanda(Base):
     entregue_em: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     @property
+    def senha(self) -> str | None:
+        """O número do pedido no turno com três dígitos (`"017"`): é também a senha (D02)."""
+        if self.numero_pedido is None:
+            return None
+        return f"{self.numero_pedido:03d}"
+
+    @property
     def numero_totem(self) -> str | None:
         """Formata `numero_pedido` como `"T-017"` quando a comanda é do totem."""
         if self.numero_pedido is None:

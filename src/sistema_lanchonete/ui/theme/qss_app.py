@@ -275,13 +275,32 @@ def construir_qss_app(t: dict[str, str]) -> str:
     QPushButton[variante="sucesso"]:hover {{ background: {t['sucesso']}; }}
     QPushButton[variante="sucesso"]:disabled {{ background: {t['borda']}; color: {t['texto_fraquissimo']}; }}
 
-    /* ---------- Tela do Totem (2026-12-01) ----------
-       Cartões brancos com aro laranja (aguardando pagamento, como a mesa
-       ocupada), número em laranja e valor em roxo: as duas cores da logo. */
+    /* ---------- Fila de pedidos ----------
+       Aguardando pagamento: aro na cor principal. Em preparo: aro na cor
+       de sucesso (já pago), para o caixa separar de relance. */
 
     QFrame#totemCartao {{
       background: {t['mesa_detalhe_cartao_bg']};
       border: 2px solid {t['acento']};
+      border-radius: 16px;
+    }}
+    QFrame#totemCartao[situacao="preparo"] {{
+      border: 2px solid {t['sucesso']};
+    }}
+    QLabel#filaSecao {{
+      color: {t['texto_fraco']};
+      font-size: 15px;
+      font-weight: 800;
+      background: transparent;
+    }}
+    QPushButton#pedidoBalcaoMenos, QPushButton#pedidoBalcaoMais {{
+      font-size: 20px;
+      font-weight: 800;
+      padding: 0;
+    }}
+    QFrame#pedidoBalcaoCarrinho {{
+      background: {t['superficie_2']};
+      border: 1px solid {t['borda']};
       border-radius: 16px;
     }}
     QLabel#totemCartaoNumero {{

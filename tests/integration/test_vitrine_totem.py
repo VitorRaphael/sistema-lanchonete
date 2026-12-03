@@ -6,7 +6,7 @@ Contrato: `docs/app-totem/contrato-da-api-totem.md` §Vitrine e adicionais.
 from __future__ import annotations
 
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from decimal import Decimal
 
 import pytest
@@ -424,7 +424,7 @@ def test_previa_traz_adicionais_dentro_da_linha_e_soma_no_total(api, cardapio, c
     assert corpo["linhas"][1]["adicionais"] == []
 
 
-def test_pedido_grava_adicional_como_item_filho(api, uow, cardapio, caixa_aberto, cabecalho_totem, envios):
+def test_pedido_grava_adicional_como_item_filho(api, uow, auth, gerente, cardapio, caixa_aberto, cabecalho_totem, envios):
     resposta = api.post(
         "/api/v1/totem/pedidos",
         headers=cabecalho_totem,
@@ -442,7 +442,21 @@ def test_pedido_grava_adicional_como_item_filho(api, uow, cardapio, caixa_aberto
     assert filho.preco_unit_congelado == Decimal("2.50")
     assert filho.observacao is None
 
-    # Via do cliente: o adicional embaixo do lanche, sem o prefixo.
+    # Nada sai na impressora ao criar: a via com a senha sai só depois do
+    # pagamento (ver tests/unit/test_impressao_ao_receber.py).
+    assert envios == []
+
+    # Na via do cliente, o adicional fica embaixo do lanche, sem o prefixo.
+    def gravar(_parametros):
+        class _Driver:
+            def imprimir(self, documento):
+                envios.append((None, "\n".join(b.texto for b in documento)))
+
+        return nullcontext(_Driver())
+
+    ImpressaoService(uow, auth, abrir_driver=gravar).imprimir_via_do_cliente(
+        resposta.json()["comanda_id"]
+    )
     _, via = envios[-1]
     assert "2x X-Tudo\n  + 2x Bacon\n  obs: sem cebola" in via
 

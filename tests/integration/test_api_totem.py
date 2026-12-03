@@ -22,7 +22,6 @@ from sistema_lanchonete.repository.base import Base
 from sistema_lanchonete.repository.unit_of_work import UnitOfWork
 from sistema_lanchonete.services.auth_service import AuthService
 from sistema_lanchonete.services.caixa_service import CaixaService
-from sistema_lanchonete.services.comanda_service import ComandaService
 from sistema_lanchonete.services.pareamento_service import Papel, PareamentoService
 
 
@@ -418,97 +417,6 @@ def test_pedido_totem_concorrencia_em_arquivo_temporario_gera_numeros_distintos(
     assert set(numeros) == {"T-001", "T-002"}
 
 
-def test_pedido_totem_falha_de_impressora_devolve_201_e_enfileira_via_do_cliente(
-    cabecalho_totem, caixa_aberto, produtos, impressora_padrao, uow
-):
-    """T5: falha de papel não derruba pedido (201, impressao.sucesso=False, enfileirado=True)."""
-    import uuid
-    from sistema_lanchonete.hardware.impressora_escpos import ErroDeImpressao
-    from sistema_lanchonete.services.impressao_service import ImpressaoService
-
-    p1, *_ = produtos
-
-    @contextmanager
-    def driver_que_falha(_parametros):
-        raise ErroDeImpressao("Impressora sem papel")
-        yield  # pragma: no cover
-
-    @contextmanager
-    def abrir_contexto():
-        contexto = montar(uow)
-        object.__setattr__(
-            contexto,
-            "impressao",
-            ImpressaoService(uow, contexto.auth, abrir_driver=driver_que_falha),
-        )
-        yield contexto
-
-    with TestClient(criar_app(abrir_contexto), raise_server_exceptions=False) as cliente:
-        resposta = cliente.post(
-            "/api/v1/totem/pedidos",
-            headers=cabecalho_totem,
-            json={"chave": str(uuid.uuid4()), "itens": [{"produto_id": p1.id, "quantidade": 1}]},
-        )
-
-    assert resposta.status_code == 201
-    corpo = resposta.json()
-    assert corpo["numero"] == "T-001"
-    assert corpo["impressao"]["sucesso"] is False
-    assert corpo["impressao"]["enfileirado"] is True
-    assert len(uow.fila_impressao.listar_pendentes()) == 1
-
-
-def test_pedido_totem_reenvio_nao_reimprime_via_do_cliente(
-    cabecalho_totem, caixa_aberto, produtos, impressora_padrao, uow
-):
-    """T5: reenvio com a mesma chave devolve 200 e NÃO chama imprimir_via_do_cliente novamente."""
-    import uuid
-    from unittest.mock import MagicMock
-    from sistema_lanchonete.services.impressao_service import ResultadoImpressao
-
-    p1, *_ = produtos
-    chave = str(uuid.uuid4())
-    vias = MagicMock(return_value=ResultadoImpressao("Balcão", 1, True))
-
-    @contextmanager
-    def abrir_contexto():
-        contexto = montar(uow)
-        contexto.impressao.imprimir_via_do_cliente = vias
-        yield contexto
-
-    corpo = {"chave": chave, "itens": [{"produto_id": p1.id, "quantidade": 1}]}
-    with TestClient(criar_app(abrir_contexto), raise_server_exceptions=False) as cliente:
-        r1 = cliente.post("/api/v1/totem/pedidos", headers=cabecalho_totem, json=corpo)
-        r2 = cliente.post("/api/v1/totem/pedidos", headers=cabecalho_totem, json=corpo)
-
-    assert r1.status_code == 201
-    assert r2.status_code == 200
-    assert vias.call_count == 1
-
-
-def test_comanda_normal_ao_quitar_imprime_somente_recibo(uow, gerente, caixa_aberto, produtos, impressora_padrao):
-    """T6: comanda sem origem='TOTEM' continua imprimindo só o recibo ao quitar."""
-    from unittest.mock import MagicMock
-    from sistema_lanchonete.services.impressao_service import ImpressaoService, ResultadoImpressao
-
-    p1, *_ = produtos
-    auth = AuthService(uow)
-    auth.assumir_operador_do_turno(gerente)
-    comandas = ComandaService(uow, auth)
-    comanda = comandas.abrir_balcao()
-    comandas.lancar_item(comanda.id, p1.id, 1)
-
-    impressao = ImpressaoService(uow, auth)
-    impressao.imprimir_comanda = MagicMock(return_value=[])
-    impressao.imprimir_recibo = MagicMock(return_value=ResultadoImpressao("Balcão", 1, True))
-
-    resultados = impressao.imprimir_ao_quitar(comanda.id)
-
-    assert len(resultados) == 1
-    impressao.imprimir_comanda.assert_not_called()
-    impressao.imprimir_recibo.assert_called_once_with(comanda.id)
-
-
 def test_totem_sair_aceita_operacional_e_master_recusa_login_e_bloqueia_atendente(
     api, uow, cabecalho_totem, cabecalho_atendente
 ):
@@ -553,53 +461,6 @@ def test_totem_sair_aceita_operacional_e_master_recusa_login_e_bloqueia_atendent
         "/api/v1/totem/sair", headers=cabecalho_totem, json={"senha": SENHA_MASTER_PADRAO}
     )
     assert r_master.status_code == 204
-
-
-def test_imprimir_comanda_recusa_totem_aberta_e_aceita_fechada(
-    uow, gerente, caixa_aberto, produtos, impressora_padrao
-):
-    """F2a: trava no ImpressaoService — TOTEM só vai para a cozinha depois de FECHADA."""
-    import uuid
-    from sistema_lanchonete.domain.enums import FormaPagamento
-    from sistema_lanchonete.services.comanda_service import ComandaService, ItemParaLancar
-    from sistema_lanchonete.services.exceptions import RegraDeNegocioError
-    from sistema_lanchonete.services.funcionario_service import FuncionarioService
-    from sistema_lanchonete.services.impressao_service import ImpressaoService
-    from sistema_lanchonete.services.pagamento_service import PagamentoService
-
-    p1, *_ = produtos
-    auth = AuthService(uow)
-    auth.assumir_operador_do_turno(gerente)
-    comandas = ComandaService(uow, auth)
-    funcionarios = FuncionarioService(uow, auth)
-    pagamentos = PagamentoService(uow, auth, comandas, funcionarios)
-
-    envios: list[str] = []
-
-    @contextmanager
-    def driver_gravador(_parametros):
-        class _Driver:
-            def imprimir(self, documento):
-                envios.append("\n".join(b.texto for b in documento))
-
-        yield _Driver()
-
-    impressao = ImpressaoService(uow, auth, abrir_driver=driver_gravador)
-    criado = comandas.criar_pedido_totem([ItemParaLancar(p1.id, 1)], str(uuid.uuid4()))
-    comanda_id = criado.comanda.id
-
-    # ABERTA → recusa
-    with pytest.raises(
-        RegraDeNegocioError,
-        match="Pedido do totem vai para a cozinha quando o pagamento for registrado.",
-    ):
-        impressao.imprimir_comanda(comanda_id)
-
-    # FECHADA → aceita (e imprimir_ao_quitar segue funcionando)
-    pagamentos.registrar(comanda_id, FormaPagamento.PIX, p1.preco)
-    resultados = impressao.imprimir_ao_quitar(comanda_id)
-    assert len(resultados) == 2
-    assert all(r.sucesso for r in resultados)
 
 
 def test_totem_sair_bloqueia_apos_5_erros_e_libera_apos_5_minutos(api, cabecalho_totem):

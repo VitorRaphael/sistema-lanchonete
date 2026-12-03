@@ -55,7 +55,7 @@ _CONSUMO_NA_TELA = {"CONSUMIR NO LOCAL": "Comer no local", "PARA LEVAR": "Para l
 
 
 class PedidoTotemDialog(QDialog):
-    """Itens, total e "Registrar pagamento" de um pedido do totem."""
+    """Itens, total e "Registrar pagamento" de um pedido (do totem ou do balcão)."""
 
     def __init__(
         self,
@@ -75,7 +75,8 @@ class PedidoTotemDialog(QDialog):
         self._cancelado = False
 
         comanda = comanda_service.buscar(comanda_id)
-        self._numero = comanda.numero_totem or f"T-{comanda.id:03d}"
+        self._numero = comanda.senha or f"#{comanda.id}"
+        self._origem = "Totem" if comanda.origem == "TOTEM" else "Balcão"
         self._nome = comanda.nome_cliente or ""
         consumo = rotulo_tipo_consumo(comanda.tipo_consumo)
         self._consumo = _CONSUMO_NA_TELA.get(consumo or "", "")
@@ -244,7 +245,7 @@ class PedidoTotemDialog(QDialog):
         self.botao_cancelar.setEnabled(painel.aberta)
 
     def _pintar_cabecalho(self, painel: PainelDaComanda) -> None:
-        partes = [self._nome or "Sem nome"]
+        partes = [self._origem, self._nome or "Sem nome"]
         if self._consumo:
             partes.append(self._consumo)
         partes.append(f"feito às {painel.aberta_em:%H:%M}")

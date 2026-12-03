@@ -164,7 +164,12 @@ class MainWindow(QMainWindow):
 
         # A tela principal: a fila de pedidos do totem e do balcão, em cartões.
         # Ela mesma cobra e imprime; a janela só leva até ela.
-        self._fila_view = FilaView(comanda_service, self._pagamentos, self._impressao)
+        self._fila_view = FilaView(
+            comanda_service,
+            self._pagamentos,
+            self._impressao,
+            cardapio_service.listar_produtos_para_lancamento,
+        )
 
         self._caixa_view = CaixaView(caixa_service, self._impressao)
         self._cardapio_view = CardapioView(cardapio_service)

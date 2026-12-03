@@ -212,6 +212,27 @@ def test_nenhum_qdialog_sobrevive_ao_fechamento(qapp, assentar, auth):
     assert vivos == [], f"{len(vivos)} diálogos de 100 aberturas continuam na memória"
 
 
+def test_dialogos_da_fila_nao_acumulam(qapp, assentar, comandas, cardapio, produto, gerente, caixa_aberto):
+    """O "+ Pedido Balcão" e os "Entregues recentes", com os botões já montados."""
+    from sistema_lanchonete.ui.views.fila_view import EntreguesRecentesDialog
+    from sistema_lanchonete.ui.widgets.pedido_balcao_dialog import PedidoBalcaoDialog
+
+    pai = QWidget()
+    produtos = cardapio.listar_produtos_para_lancamento()
+
+    def balcao_com_carrinho(p):
+        dialogo = PedidoBalcaoDialog(produtos, comandas, p)
+        dialogo.adicionar(produto.id)
+        return dialogo
+
+    _abrir_e_fechar(balcao_com_carrinho, pai, vezes=10)
+    _abrir_e_fechar(lambda p: EntreguesRecentesDialog(comandas, p), pai, vezes=10)
+    assentar()
+
+    vivos = pai.findChildren(QDialog)
+    assert vivos == [], f"{len(vivos)} diálogos da fila continuam na memória"
+
+
 def test_construir_sem_abrir_deixa_o_dialogo_preso_a_view(qapp, assentar):
     """A premissa, e a única forma de vazar que sobrou do §3.2.
 

@@ -93,9 +93,9 @@ class _LogoIsometrico(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._clara = QColor("#f0d38a")
-        self._media = QColor("#caa04d")
-        self._escura = QColor("#7c5f28")
+        self._clara = QColor("#93C5FD")
+        self._media = QColor("#3B82F6")
+        self._escura = QColor("#1E40AF")
         self.setMinimumSize(96, 96)
 
     def definir_paleta(self, clara: str, media: str, escura: str) -> None:

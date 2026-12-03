@@ -40,7 +40,13 @@ from decimal import Decimal
 from sistema_lanchonete.core.resilience import logger_do_app
 from sistema_lanchonete.domain.caixa import Caixa
 from sistema_lanchonete.domain.comanda import Comanda
-from sistema_lanchonete.domain.enums import FormaPagamento, StatusCaixa, StatusComanda
+from sistema_lanchonete.domain.enums import (
+    FormaPagamento,
+    SituacaoPreparo,
+    StatusCaixa,
+    StatusComanda,
+    TipoAtendimento,
+)
 from sistema_lanchonete.domain.fila_impressao import ItemFilaImpressao
 from sistema_lanchonete.domain.impressora import Impressora
 from sistema_lanchonete.domain.item_comanda import ItemComanda
@@ -244,8 +250,10 @@ class ImpressaoService:
     def imprimir_comanda(self, comanda_id: int) -> list[ResultadoImpressao]:
         """Via de acréscimo: manda pra produção só o que a cozinha ainda não viu.
 
-        Lista vazia significa "não havia nada novo" — é o caso normal de quem
-        clica em Imprimir duas vezes seguidas, não um erro.
+        É a mecânica de impressão de produção (grupos por impressora, fila de
+        contingência, marca `impresso_em`). O fluxo da lanchonete passa por
+        `imprimir_preparo`, que só aceita pedido pago e só leva os itens da
+        chapa. Lista vazia significa "não havia nada novo".
         """
         comanda = self._buscar_comanda(comanda_id)
         if comanda.origem == "TOTEM" and comanda.status is not StatusComanda.FECHADA:
@@ -253,6 +261,22 @@ class ImpressaoService:
                 "Pedido do totem vai para a cozinha quando o pagamento for registrado."
             )
         itens = self.uow.itens.listar_nao_impressos_por_comanda(comanda.id)
+        return self._imprimir_producao(comanda, itens)
+
+    def imprimir_preparo(self, comanda_id: int) -> list[ResultadoImpressao]:
+        """Comanda de preparo do pedido pago: só os itens da chapa ainda não impressos.
+
+        Entram os itens `PREPARO_LOCAL` e os adicionais pendurados neles; o item
+        pronto sai na hora, no balcão, e não vai para a chapa. A chapa nunca faz
+        o que não foi pago.
+        """
+        comanda = self._buscar_comanda(comanda_id)
+        if comanda.status is not StatusComanda.FECHADA:
+            raise RegraDeNegocioError("O pedido vai para o preparo quando o pagamento for registrado.")
+        itens = self._itens_de_preparo(self.uow.itens.listar_nao_impressos_por_comanda(comanda.id))
+        return self._imprimir_producao(comanda, itens)
+
+    def _imprimir_producao(self, comanda: Comanda, itens: list[ItemComanda]) -> list[ResultadoImpressao]:
         if not itens:
             return []
 
@@ -314,8 +338,18 @@ class ImpressaoService:
     # Via do cliente (Totem — Modo A)
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _itens_de_preparo(itens: list[ItemComanda]) -> list[ItemComanda]:
+        """Os itens da chapa e os adicionais pendurados neles, na ordem recebida."""
+        de_preparo = {
+            item.id
+            for item in itens
+            if item.produto.tipo_atendimento is TipoAtendimento.PREPARO_LOCAL
+        }
+        return [item for item in itens if item.id in de_preparo or item.item_pai_id in de_preparo]
+
     def imprimir_via_do_cliente(self, comanda_id: int) -> ResultadoImpressao:
-        """Via do cliente com número do pedido do totem, na impressora padrão."""
+        """Via do cliente com a senha (o número do pedido), na impressora padrão."""
         comanda = self._buscar_comanda(comanda_id)
         itens = [
             item for item in self.uow.itens.listar_por_comanda(comanda.id) if not item.cancelado
@@ -328,7 +362,7 @@ class ImpressaoService:
         largura, _razao, corpo, destaque = _tamanhos_do_cupom(padrao)
         config = self.uow.loja_config.obter()
         nome_loja = getattr(config, "nome_loja", None) if config is not None else None
-        numero = comanda.numero_totem or f"T-{comanda.id:03d}"
+        numero = comanda.senha or f"{comanda.id:03d}"
         total = self._comandas.calcular_total(comanda.id)
         documento = via_cliente.montar_via_cliente(
             nome_loja=nome_loja,
@@ -384,17 +418,18 @@ class ImpressaoService:
         return self._enviar(padrao, documento, len(itens), "Recibo do cliente")
 
     def imprimir_ao_quitar(self, comanda_id: int) -> list[ResultadoImpressao]:
-        """Caminho único de impressão após quitação (API de pagamento e tela do PDV).
+        """Caminho único de impressão depois do pagamento (totem e balcão).
 
-        Para comandas do totem (`origem == "TOTEM"`), envia primeiro a produção
-        pendente para a cozinha (D2: só produz depois de pago) e depois o recibo.
-        Para todas as outras comandas, imprime exatamente só o recibo como hoje.
+        Pedido só com itens prontos não imprime nada: sai na hora, no balcão.
+        Pedido com item da chapa (`EM_PREPARO`) imprime a comanda de preparo,
+        só com os itens da chapa, e a via do cliente com a senha, para a
+        chamada na entrega.
         """
         comanda = self._buscar_comanda(comanda_id)
-        resultados: list[ResultadoImpressao] = []
-        if comanda.origem == "TOTEM":
-            resultados.extend(self.imprimir_comanda(comanda_id))
-        resultados.append(self.imprimir_recibo(comanda_id))
+        if comanda.preparo is not SituacaoPreparo.EM_PREPARO:
+            return []
+        resultados = list(self.imprimir_preparo(comanda_id))
+        resultados.append(self.imprimir_via_do_cliente(comanda_id))
         return resultados
 
     # ------------------------------------------------------------------

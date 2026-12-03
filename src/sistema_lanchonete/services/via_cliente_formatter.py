@@ -16,7 +16,7 @@ from sistema_lanchonete.hardware.impressora_escpos import BlocoTexto, Documento
 from sistema_lanchonete.services import formatador_cupom as cupom
 from sistema_lanchonete.services.dinheiro import dinheiro
 
-INSTRUCAO_PAGAMENTO = "PAGUE NO CAIXA"
+INSTRUCAO_PAGAMENTO = "AGUARDE A CHAMADA DA SENHA"
 AVISO_NAO_FISCAL = "COMPROVANTE SEM VALOR FISCAL"
 
 _ROTULOS_CONSUMO = {
@@ -54,7 +54,7 @@ def montar_via_cliente(
     nome_cliente: str | None = None,
     tipo_consumo: str | None = None,
 ) -> Documento:
-    """Monta o cupom da via do cliente com destaque no número do pedido."""
+    """Monta a via do cliente, impressa depois do pagamento, com a senha em destaque."""
     documento: Documento = []
     loja = (nome_loja or "").strip()
     if loja:
@@ -62,7 +62,7 @@ def montar_via_cliente(
             documento.append(BlocoTexto(linha, negrito=True, centralizado=True))
     documento.append(BlocoTexto(cupom.separador(largura)))
 
-    documento.append(BlocoTexto("PEDIDO", negrito=True, centralizado=True, ampliado=True))
+    documento.append(BlocoTexto("SENHA", negrito=True, centralizado=True, ampliado=True))
     documento.append(BlocoTexto(numero, negrito=True, centralizado=True, ampliado=True))
     consumo = rotulo_tipo_consumo(tipo_consumo)
     if consumo:

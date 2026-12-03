@@ -285,12 +285,9 @@ def criar_pedido_totem(
             impressao=schemas.ResultadoDaImpressao(sucesso=True),
         )
 
-    impressao = _imprimir_sem_levantar(
-        contexto,
-        lambda: [contexto.impressao.imprimir_via_do_cliente(comanda.id)],
-        "O pedido foi registrado, mas a via do cliente não saiu. Anote seu número na tela.",
-        "Falha ao imprimir via do cliente do totem",
-    )
+    # Nada sai na impressora agora: a comanda de preparo e a via com a senha
+    # saem só depois do pagamento, no caixa (`ImpressaoService.imprimir_ao_quitar`).
+    impressao = schemas.ResultadoDaImpressao(sucesso=True)
     avisar_sem_quebrar(request.app.state.avisar_pedido, comanda.id)
     response.status_code = 201
     return schemas.PedidoTotemAceito(

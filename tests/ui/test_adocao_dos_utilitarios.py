@@ -55,7 +55,7 @@ ARQUIVO_DO_HELPER = "modais.py"
 # de impressora; +1 com o diálogo obrigatório de troca das senhas padrão (B6);
 # +2 com a tela do Totem (2026-12-01): o detalhe do pedido (com o recebimento
 # embutido, sem modal próprio) e, dentro dele, o cancelamento com PIN.
-SITES_ESPERADOS = 36
+SITES_ESPERADOS = 38
 
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
