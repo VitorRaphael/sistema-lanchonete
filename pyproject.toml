@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sistema-lanchonete"
+version = "0.1.0"
+description = "PDV desktop offline em Python — reestruturação do Gestor Comercial para o food truck"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.7",
+    "SQLAlchemy>=2.0",
+    "alembic>=1.13",
+    "python-escpos>=3.1",
+    # Impressão pelo tipo de conexão WINDOWS (fila de impressão instalada) usa
+    # escpos.printer.Win32Raw, que exige pywin32. O marcador de plataforma
+    # existe porque o pacote só instala no Windows — e o app roda em Windows,
+    # mas os testes precisam poder rodar em qualquer lugar. Sem ele instalado,
+    # hardware/impressora_escpos.py degrada com aviso em português em vez de
+    # quebrar. pyusb e pyserial (tipos USB e SERIAL) ficaram de fora de
+    # propósito: são extras opcionais do python-escpos e só entram quando a
+    # impressora física chegar e o cabo dela for conhecido.
+    "pywin32>=306; sys_platform == 'win32'",
+    # O servidor da rede local para o app do atendente (V2 Fase 1). `uvicorn`
+    # sem `[standard]` de propósito: os extras dele (uvloop, httptools,
+    # watchfiles) são para servidor de internet sob carga, e aqui é um celular
+    # numa Wi-Fi de food truck — cada um deles seria peso a mais no `.exe` e
+    # uma roda extra para o PyInstaller empacotar.
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    # O espelho para o Firestore (V2 Fase 3) — só a assinatura da service
+    # account. O SDK `firebase-admin` puxaria `google-cloud-firestore`, `grpcio`
+    # e `protobuf` (dezenas de MB no `.exe` e metadados extras para o
+    # PyInstaller); como o espelho faz UM gesto, que é um `PATCH` HTTP, o
+    # cliente fala a API REST por `urllib` e o que entra aqui é só o que assina
+    # o token. Ver `nuvem/firestore.py`. O PDV abre igual sem ele instalado:
+    # `nuvem/firestore.abrir()` devolve `None` e registra no log.
+    "google-auth>=2.30",
+    # Pisos de segurança (auditoria Fase E, 2026-11-22): ambos chegam como
+    # dependência de terceiros (`pyasn1` pelo google-auth; `opentelemetry-api`
+    # pelo fastapi >= 0.142) e as versões abaixo corrigem CVEs. Não são
+    # dependências diretas do código; só impedem resolver uma versão vulnerável.
+    "pyasn1>=0.6.5",
+    "opentelemetry-api>=1.45.2",
+]
+
+[project.scripts]
+sistema-lanchonete = "sistema_lanchonete.main:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pyinstaller>=6.10",
+    # Cliente HTTP dos testes da API: o `TestClient` do FastAPI é feito em cima
+    # dele, e `test_servidor_local.py` o usa direto para bater no uvicorn de
+    # verdade, com socket e tudo.
+    "httpx>=0.27",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
