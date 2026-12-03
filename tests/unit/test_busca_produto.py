@@ -63,17 +63,17 @@ def test_a_busca_acha_pelo_submodelo():
     mesmo que a palavra não apareça no nome de nenhum deles."""
     produtos = [
         _produto("X Missão Impossível", "Artesanal"),
-        _produto("X Scooby", "Artesanal"),
+        _produto("X Especial", "Artesanal"),
         _produto("X Burguer", "Podrão"),
     ]
 
     achados = _nomes(filtrar_produtos(produtos, "artesanal"))
 
-    assert achados == ["X Missão Impossível", "X Scooby"]
+    assert achados == ["X Missão Impossível", "X Especial"]
 
 
 def test_o_submodelo_tambem_ignora_acento_e_caixa():
-    produtos = [_produto("X Burguer", "Podrão"), _produto("X Scooby", "Artesanal")]
+    produtos = [_produto("X Burguer", "Podrão"), _produto("X Especial", "Artesanal")]
 
     assert _nomes(filtrar_produtos(produtos, "PODRAO")) == ["X Burguer"]
 
@@ -83,7 +83,7 @@ def test_nome_e_submodelo_valem_na_mesma_busca():
     item cujo sub-modelo é Podrão E cujo nome tem Burguer."""
     produtos = [
         _produto("X Burguer", "Podrão"),
-        _produto("X Scooby", "Podrão"),
+        _produto("X Especial", "Podrão"),
         _produto("X Burguer Artesanal", "Artesanal"),
     ]
 

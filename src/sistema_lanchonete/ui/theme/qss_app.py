@@ -70,7 +70,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     QWidget#sidebarCabecalho {{ background: transparent; }}
     QLabel#sidebarLogo {{ background: transparent; }}
     #sidebarSelo {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 1.4px;
@@ -89,7 +89,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
       margin: 0 8px;
     }}
     #sidebarGrupoRotulo {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 1.8px;
@@ -305,7 +305,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     }}
     QLabel#totemCartaoNome[vazio="true"] {{ color: {t['texto_fraco']}; font-style: italic; }}
     QLabel#totemCartaoValor {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 24px;
       font-weight: 800;
       background: transparent;
@@ -349,7 +349,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
       background: transparent;
     }}
     QLabel#pedidoTotemTotal {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 26px;
       font-weight: 800;
       background: transparent;
@@ -2166,7 +2166,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     /* ---------- Tela de Caixa: dashboard financeiro do turno ---------- */
 
     QLabel#caixaEyebrow {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 13px;
       font-weight: 800;
       letter-spacing: 1.8px;
@@ -2184,7 +2184,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
       border-radius: 18px;
     }}
     QLabel#caixaCardRotulo {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 13px;
       font-weight: 800;
       letter-spacing: 1.6px;
@@ -2258,9 +2258,9 @@ def construir_qss_app(t: dict[str, str]) -> str:
     }}
     QLabel#centralLojaLogo {{ background: transparent; }}
     QLabel#centralLojaBreadcrumb {{
-      background: {t['roxo_suave']};
-      color: {t['roxo_marca']};
-      border: 1px solid {t['roxo_borda']};
+      background: {t['secundaria_suave']};
+      color: {t['secundaria']};
+      border: 1px solid {t['secundaria_borda']};
       border-radius: 14px;
       padding: 6px 16px;
       font-size: 13px;
@@ -2270,7 +2270,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     QLabel#centralLojaTitulo {{ color: {t['texto']}; font-family: "Archivo Black", "Ubuntu", sans-serif; font-size: 36px; font-weight: 400; background: transparent; }}
     QLabel#centralLojaSubtitulo {{ color: {t['texto_fraco']}; font-size: 16px; font-weight: 600; background: transparent; }}
     QLabel#centralLojaSecaoTitulo {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 14px;
       font-weight: 800;
       letter-spacing: 1.8px;
@@ -2317,7 +2317,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     /* ---------- Configurações ---------- */
 
     QLabel#configEyebrow {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 1.8px;
@@ -2326,7 +2326,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     QLabel#configTitulo {{ color: {t['texto']}; font-size: 26px; font-weight: 800; background: transparent; }}
     QLabel#configSubtitulo {{ color: {t['texto_fraco']}; font-size: 13px; background: transparent; }}
     QLabel#configSecaoTitulo {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 1.5px;
@@ -3275,7 +3275,7 @@ def construir_qss_app(t: dict[str, str]) -> str:
     /* ---------- Relatórios: Histórico Diário + Dashboard Mensal ---------- */
 
     QLabel#relatoriosBreadcrumb {{
-      color: {t['roxo_marca']};
+      color: {t['secundaria']};
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 1.8px;

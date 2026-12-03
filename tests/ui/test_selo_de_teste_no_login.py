@@ -12,7 +12,7 @@ from sistema_lanchonete.ui.views.login_view import SELO_DA_MARCA, texto_do_selo
 
 def test_pvd_teste_mostra_a_marca():
     pasta = Path.home() / ".sistema_lanchonete_apresentacao_teste"
-    assert texto_do_selo(pasta) == "●  SCOOBY LANCHES  ·  PDV FOOD TRUCK   -TESTE-"
+    assert texto_do_selo(pasta) == "●  PONTO DE VENDA  ·  AUTOATENDIMENTO   -TESTE-"
 
 
 def test_teste_antigo_tambem_e_teste():

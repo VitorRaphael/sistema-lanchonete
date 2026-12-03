@@ -12,7 +12,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from sistema_lanchonete.ui.theme.logo import carregar_logo_scooby
+from sistema_lanchonete.ui.theme.logo import carregar_logo_da_loja
 from sistema_lanchonete.ui.widgets.cartao_clicavel import CartaoClicavel
 from sistema_lanchonete.ui.widgets.molde_com_sombra import MoldeComSombra
 
@@ -80,7 +80,7 @@ class LojaHubView(QWidget):
         layout_cabecalho.setContentsMargins(28, 22, 28, 22)
         layout_cabecalho.setSpacing(22)
 
-        pixmap_logo = carregar_logo_scooby(84)
+        pixmap_logo = carregar_logo_da_loja(84)
         if pixmap_logo is not None:
             logo_label = QLabel()
             logo_label.setObjectName("centralLojaLogo")

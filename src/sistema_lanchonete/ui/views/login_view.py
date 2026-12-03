@@ -45,7 +45,7 @@ from sistema_lanchonete.services.exceptions import (
     RecursoNaoEncontradoError,
 )
 from sistema_lanchonete.ui.theme.controller import ThemeController
-from sistema_lanchonete.ui.theme.logo import carregar_logo_scooby
+from sistema_lanchonete.ui.theme.logo import carregar_logo_da_loja
 from sistema_lanchonete.ui.theme.tokens import TEMA_CLARO_LOGIN as _TEMA_CLARO
 from sistema_lanchonete.ui.theme.tokens import TEMA_ESCURO_LOGIN as _TEMA_ESCURO
 from sistema_lanchonete.ui.widgets.painel_pontilhado import PainelPontilhado
@@ -61,7 +61,7 @@ from sistema_lanchonete.ui.widgets.painel_pontilhado import PainelPontilhado
 # `ThemeController`, pra sidebar/shell entrarem já no tema certo depois do
 # login.
 
-SELO_DA_MARCA = "●  SCOOBY LANCHES  ·  PDV FOOD TRUCK"
+SELO_DA_MARCA = "●  PONTO DE VENDA  ·  AUTOATENDIMENTO"
 MARCA_DE_TESTE = "   -TESTE-"
 
 
@@ -398,7 +398,7 @@ class LoginView(QWidget):
         layout.addWidget(selo, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
 
-        pixmap_logo = carregar_logo_scooby(320)
+        pixmap_logo = carregar_logo_da_loja(320, com_icone_neutro=False)
         if pixmap_logo is not None:
             self._logo: _LogoIsometrico | None = None
             logo_imagem = QLabel()
@@ -413,7 +413,7 @@ class LoginView(QWidget):
             layout.addWidget(self._logo)
         layout.addSpacing(16)
 
-        titulo1 = QLabel("Scooby Lanches")
+        titulo1 = QLabel(self._auth_service.loja_config.dados_da_loja().nome or "Lanchonete")
         titulo1.setObjectName("loginTitulo")
         layout.addWidget(titulo1)
         titulo2 = QLabel("Ponto de Venda")
@@ -432,7 +432,7 @@ class LoginView(QWidget):
         layout.addWidget(divisor)
         layout.addSpacing(10)
 
-        rodape_marca = QLabel("Gestor Comercial · Scooby Lanches")
+        rodape_marca = QLabel("Sistema Lanchonete")
         rodape_marca.setObjectName("loginRodapeMarca")
         layout.addWidget(rodape_marca)
         rodape_tags = QLabel("OFFLINE FIRST  ·  BAIXO CONSUMO DE RAM  ·  SQLITE LOCAL")

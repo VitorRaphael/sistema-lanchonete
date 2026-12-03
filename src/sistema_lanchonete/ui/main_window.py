@@ -39,7 +39,7 @@ from sistema_lanchonete.ui import atalhos
 from sistema_lanchonete.ui.ponte_do_servidor import PonteDoServidor
 from sistema_lanchonete.ui.rotulo_identidade import IdentidadeDoTurno
 from sistema_lanchonete.ui.widgets.molde_com_sombra import FOLGA_PX, MoldeComSombra
-from sistema_lanchonete.ui.theme.logo import carregar_logo_scooby
+from sistema_lanchonete.ui.theme.logo import carregar_logo_da_loja
 from sistema_lanchonete.ui.views.caixa_view import CaixaView
 from sistema_lanchonete.ui.views.cardapio_view import CardapioView
 from sistema_lanchonete.ui.views.configuracoes_view import ConfiguracoesView
@@ -68,6 +68,9 @@ _ROTULOS_LOJA = {"Loja", "Cardápio", "Impressoras", "Relatórios", "Configuraç
 # `_montar_barra_voltar_loja`/`_navegar_agora`) porque não têm outro caminho
 # de volta visível dentro da própria tela.
 _MODULOS_HUB = _ROTULOS_LOJA - {"Loja"}
+
+# O nome mostrado enquanto a loja não cadastrou o dela (Configurações).
+NOME_NEUTRO_DA_LOJA = "Lanchonete"
 
 
 
@@ -201,6 +204,10 @@ class MainWindow(QMainWindow):
         atalhos.ligar(shell, atalhos.VOLTAR, self._voltar_pelo_teclado)
         return shell
 
+    def _nome_da_loja(self) -> str:
+        """O nome cadastrado em Configurações, ou um nome neutro enquanto não há."""
+        return self._auth.loja_config.dados_da_loja().nome or NOME_NEUTRO_DA_LOJA
+
     def _montar_sidebar(self) -> QWidget:
         sidebar = PainelPontilhado()
         sidebar.setObjectName("sidebar")
@@ -215,7 +222,7 @@ class MainWindow(QMainWindow):
         layout_marca.setContentsMargins(4, 0, 4, 0)
         layout_marca.setSpacing(10)
 
-        pixmap_logo = carregar_logo_scooby(54)
+        pixmap_logo = carregar_logo_da_loja(54)
         if pixmap_logo is not None:
             logo_label = QLabel()
             logo_label.setObjectName("sidebarLogo")
@@ -227,7 +234,7 @@ class MainWindow(QMainWindow):
         textos_marca = QVBoxLayout()
         textos_marca.setContentsMargins(0, 0, 0, 0)
         textos_marca.setSpacing(1)
-        selo = QLabel("SCOOBY LANCHES")
+        selo = QLabel(self._nome_da_loja().upper())
         selo.setObjectName("sidebarSelo")
         textos_marca.addWidget(selo)
         marca = QLabel("Ponto de Venda")

@@ -1,9 +1,12 @@
-"""Carregamento seguro da logo oficial da Scooby Lanches para a UI desktop.
+"""A logo da loja na UI desktop, vinda da configuração e não do código.
 
-Funciona tanto rodando direto do repositório quanto empacotado num `.exe` do
-PyInstaller (`sys._MEIPASS`, via `core.caminhos.recurso`), sem nunca lançar
-exceção: se o PNG estiver ausente, corrompido ou fora de um contexto gráfico,
-devolve `None` para que a tela faça fallback gracioso.
+A logo mora na pasta de dados (`marca/logo.png`), ao lado do banco: trocar de
+loja é trocar um arquivo, sem gerar outro `.exe`. Sem logo cadastrada, as telas
+pequenas (barra lateral, Central de Loja) mostram o ícone neutro do programa, e
+o login desenha o próprio logotipo geométrico.
+
+Nunca lança exceção: arquivo ausente, corrompido ou fora de um contexto gráfico
+devolve `None`, e a tela segue sem a imagem.
 """
 
 from __future__ import annotations
@@ -11,69 +14,65 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication, QPixmap
+from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 
-from sistema_lanchonete.core.caminhos import recurso
+from sistema_lanchonete.core.caminhos import pasta_de_dados, recurso
 
-CAMINHO_LOGO_RELATIVO = Path("resources") / "icons" / "scooby-logo.png"
+PASTA_DA_MARCA = "marca"
+ARQUIVO_DA_LOGO = "logo.png"
+ICONE_NEUTRO = Path("resources") / "icons" / "app_icon.ico"
+# O maior tamanho guardado no `.ico`: acima dele o ícone ficaria borrado.
+LADO_MAXIMO_DO_ICONE = 256
 
-_cache_base: tuple[str, QPixmap] | None = None
-_cache_escalado: dict[tuple[str, int], QPixmap] = {}
+_cache: dict[tuple[str, int], QPixmap] = {}
 
 
-def caminho_logo_scooby() -> Path:
-    """Caminho absoluto esperado para `resources/icons/scooby-logo.png`."""
-    return recurso(CAMINHO_LOGO_RELATIVO)
+def caminho_da_logo(pasta: Path | None = None) -> Path:
+    """Onde a logo da loja é procurada: `<pasta de dados>/marca/logo.png`."""
+    base = pasta if pasta is not None else pasta_de_dados()
+    return base / PASTA_DA_MARCA / ARQUIVO_DA_LOGO
 
 
 def limpar_cache_logo() -> None:
-    """Limpa o cache em memória (útil para testes)."""
-    global _cache_base
-    _cache_base = None
-    _cache_escalado.clear()
+    """Esquece as imagens já carregadas (para os testes e para a troca de logo)."""
+    _cache.clear()
 
 
-def carregar_logo_scooby(tamanho: int | None = None) -> QPixmap | None:
-    """Carrega a logo oficial como `QPixmap` (opcionalmente escalada).
+def carregar_logo_da_loja(tamanho: int, *, com_icone_neutro: bool = True) -> QPixmap | None:
+    """A logo da loja em `tamanho` px; sem logo, o ícone neutro (se couber).
 
-    Nunca levanta exceção. Devolve `None` se não houver `QGuiApplication`, se o
-    arquivo não existir ou se o Qt não conseguir decodificar a imagem.
+    `com_icone_neutro=False` devolve `None` quando a loja não tem logo, para a
+    tela desenhar o próprio substituto (é o caso do login, grande demais para o
+    ícone).
     """
-    global _cache_base
     try:
-        if QGuiApplication.instance() is None:
+        if QGuiApplication.instance() is None or tamanho <= 0:
             return None
-
-        caminho = caminho_logo_scooby()
-        if not caminho.is_file():
+        logo = caminho_da_logo()
+        if logo.is_file():
+            return _escalado(str(logo), tamanho, lambda: QPixmap(str(logo)))
+        if not com_icone_neutro or tamanho > LADO_MAXIMO_DO_ICONE:
             return None
-
-        chave_caminho = str(caminho)
-        if tamanho is not None and tamanho > 0:
-            em_cache = _cache_escalado.get((chave_caminho, tamanho))
-            if em_cache is not None and not em_cache.isNull():
-                return em_cache
-
-        if _cache_base is not None and _cache_base[0] == chave_caminho and not _cache_base[1].isNull():
-            base = _cache_base[1]
-        else:
-            base = QPixmap(chave_caminho)
-            if base.isNull():
-                return None
-            _cache_base = (chave_caminho, base)
-
-        if tamanho is None or tamanho <= 0:
-            return base
-
-        escalado = base.scaled(
-            tamanho,
-            tamanho,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        if escalado.isNull():
+        icone = recurso(ICONE_NEUTRO)
+        if not icone.is_file():
             return None
-        _cache_escalado[(chave_caminho, tamanho)] = escalado
-        return escalado
-    except Exception:
+        return _escalado(str(icone), tamanho, lambda: QIcon(str(icone)).pixmap(LADO_MAXIMO_DO_ICONE))
+    except Exception:  # noqa: BLE001 — a logo é enfeite: nunca derruba uma tela
         return None
+
+
+def _escalado(chave: str, tamanho: int, abrir) -> QPixmap | None:
+    em_cache = _cache.get((chave, tamanho))
+    if em_cache is not None:
+        return em_cache
+    base = abrir()
+    if base is None or base.isNull():
+        return None
+    escalado = base.scaled(
+        tamanho,
+        tamanho,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    _cache[(chave, tamanho)] = escalado
+    return escalado

@@ -337,7 +337,7 @@ def test_o_total_do_item_segue_o_arredondamento_do_sistema():
 
 
 def test_o_relatorio_de_80_colunas_tem_toda_linha_com_80_caracteres():
-    loja = DadosDaLoja("Scooby Lanches - Desk", None, "RJ")
+    loja = DadosDaLoja("Lanche Bom - Desk", None, "RJ")
     documento = (
         recibo.cabecalho(loja, "RECIBO", 37457, AGORA, 80, 1, "RELATÓRIO DE CONSUMO")
         + recibo.tabela_de_itens(ITENS, 80)
@@ -376,7 +376,7 @@ def test_helpers_de_80_colunas():
 
 @pytest.mark.parametrize("largura", [48, 64, 80])
 def test_o_relatorio_tem_toda_linha_com_a_largura_da_bobina(largura):
-    loja = DadosDaLoja("Scooby Lanches - Desk", "RJ")
+    loja = DadosDaLoja("Lanche Bom - Desk", "RJ")
     documento = (
         recibo.cabecalho(loja, "RECIBO", 37457, AGORA, largura, 2, subtitulo="RELATÓRIO DE CONSUMO")
         + recibo.tabela_de_itens(ITENS, largura)
@@ -386,7 +386,7 @@ def test_o_relatorio_tem_toda_linha_com_a_largura_da_bobina(largura):
     textos = _textos(documento)
 
     assert textos[0] == "=" * largura and textos[-1] == "=" * largura
-    assert any(t.strip() == "SCOOBY LANCHES - DESK" for t in textos)
+    assert any(t.strip() == "LANCHE BOM - DESK" for t in textos)
     assert any(t.endswith("PEDIDO: 037457") for t in textos)
     assert any(t.startswith("TOTAL") and t.endswith("R$ 23,00") for t in textos)
     for bloco in documento:
@@ -397,16 +397,16 @@ def test_o_relatorio_tem_toda_linha_com_a_largura_da_bobina(largura):
 
 @pytest.mark.parametrize("escala", [2, 3, 4])
 def test_abaixo_de_80_o_tamanho_da_fonte_amplia_o_nome_e_o_total(escala):
-    loja = DadosDaLoja("Scooby", None)
+    loja = DadosDaLoja("Exemplo", None)
     cab = recibo.cabecalho(loja, "RECIBO", 1, AGORA, 48, escala, subtitulo="X")
     total = recibo.total_em_destaque("TOTAL", Decimal("23"), 48, escala, preenchimento=".")
 
-    assert any(b.ampliado and b.texto == "SCOOBY" for b in cab)
+    assert any(b.ampliado and b.texto == "EXEMPLO" for b in cab)
     assert all(b.ampliado for b in total[:1])
 
 
 def test_em_80_colunas_nada_e_ampliado():
-    cab = recibo.cabecalho(DadosDaLoja("Scooby"), "RECIBO", 1, AGORA, 80, 3)
+    cab = recibo.cabecalho(DadosDaLoja("Exemplo"), "RECIBO", 1, AGORA, 80, 3)
     total = recibo.total_em_destaque("TOTAL", Decimal("23"), 80, 3)
 
     assert not any(b.ampliado for b in cab + total)

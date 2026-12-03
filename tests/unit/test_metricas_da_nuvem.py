@@ -558,10 +558,10 @@ def test_o_painel_leva_o_nome_da_loja_e_sobe_de_novo_quando_ele_muda(
     if config is None:
         config = LojaConfig()
         uow.session.add(config)
-    config.nome_loja = "  Scooby Lanches "
+    config.nome_loja = "  Lanchonete Exemplo "
     uow.commit()
     pub.publicar(datetime.now())
-    assert nuvem.documentos[painel]["loja"] == "Scooby Lanches"
+    assert nuvem.documentos[painel]["loja"] == "Lanchonete Exemplo"
 
 
 def test_periodo_corrente_nao_soma_venda_de_dia_futuro():

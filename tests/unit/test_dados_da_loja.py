@@ -82,9 +82,9 @@ def test_salvar_limpa_o_telefone_que_estava_gravado(uow, loja_config):
     uow.session.execute(text("UPDATE loja_config SET telefone = '21 90000-0000'"))
     uow.commit()
 
-    loja_config.salvar_dados_da_loja("Scooby", "Rio de Janeiro", "RJ")
+    loja_config.salvar_dados_da_loja("Exemplo", "Rio de Janeiro", "RJ")
 
-    assert _gravado(uow) == ("Scooby", None, "Rio de Janeiro", "RJ")
+    assert _gravado(uow) == ("Exemplo", None, "Rio de Janeiro", "RJ")
 
 
 def test_o_recibo_imprime_o_que_foi_salvo(uow, auth, driver, gerente, caixa_aberto):
