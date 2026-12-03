@@ -20,7 +20,7 @@ class FilaNuvemRepository(Repository[ItemFilaNuvem]):
         (o que já subiu não sobe de novo), `proxima_tentativa_em` vencida (o
         recuo progressivo), e o teto de tentativas (a linha que o Firestore
         recusa por formato não pode virar uma linha de ERRO por ciclo no
-        `gestor.log` para sempre).
+        `sistema_lanchonete.log` para sempre).
 
         O `limite` existe porque a primeira conexão depois de uma semana
         offline encontraria centenas de linhas: mandar todas de uma vez seria

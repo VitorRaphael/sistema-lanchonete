@@ -6,7 +6,7 @@ sustenta a pasta inteira (o caixa não depende da internet) tem que valer no
 boot, onde é mais fácil quebrá-la: **nada aqui levanta e nada aqui bloqueia**.
 
 Os três desligamentos possíveis — sem `nuvem.json`, sem `google-auth`, sem
-credencial legível — terminam do mesmo jeito: `None`, uma linha no `gestor.log`
+credencial legível — terminam do mesmo jeito: `None`, uma linha no `sistema_lanchonete.log`
 e o PDV abrindo igual.
 """
 

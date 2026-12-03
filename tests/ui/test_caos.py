@@ -24,7 +24,7 @@ def escudo(tmp_path, escudo_isolado, qapp):
 
     Devolve `(caminho_do_log, lista_de_modais_mostrados)`.
     """
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     modais: list = []
     resilience.instalar_escudo(destino, mostrar_modal=modais.append)
     return destino, modais

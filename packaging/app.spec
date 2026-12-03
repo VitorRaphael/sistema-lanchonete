@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Empacota o Gestor Comercial num único .exe de produção.
+"""Empacota o Sistema Lanchonete num único .exe de produção.
 
 Roda com (a partir da raiz do repo):
 

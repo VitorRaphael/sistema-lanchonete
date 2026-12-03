@@ -60,7 +60,7 @@ def test_empacotado_usa_so_a_pasta_propria_da_versao(empacotado):
     assert caminhos.empacotado() is True
     assert caminhos.pasta_de_dados() == pasta
     assert caminhos.caminho_do_banco() == pasta / "sistema_lanchonete.db"
-    assert resilience.caminho_do_log() == pasta / "logs" / "gestor.log"
+    assert resilience.caminho_do_log() == pasta / "logs" / "sistema_lanchonete.log"
 
 
 def test_empacotado_ignora_a_variavel_que_apontaria_para_o_banco_antigo(empacotado):
@@ -95,7 +95,7 @@ def test_exe_com_o_banco_ao_lado_grava_tudo_na_propria_pasta(pendrive):
     assert caminhos.portatil() is True
     assert caminhos.pasta_de_dados() == pendrive
     assert caminhos.caminho_do_banco() == pendrive / "sistema_lanchonete.db"
-    assert resilience.caminho_do_log() == pendrive / "logs" / "gestor.log"
+    assert resilience.caminho_do_log() == pendrive / "logs" / "sistema_lanchonete.log"
 
 
 def test_portatil_segue_o_exe_e_nao_a_pasta_atual(pendrive, tmp_path, monkeypatch):

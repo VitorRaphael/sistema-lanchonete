@@ -552,7 +552,7 @@ class _BuscaDeDestinos:
             self._destinos = list(self._listar())
         except Exception:
             # A lista é conveniência: sem ela o campo continua aceitando o nome
-            # digitado. O motivo vai para o gestor.log, e o cadastro segue.
+            # digitado. O motivo vai para o sistema_lanchonete.log, e o cadastro segue.
             logger_do_app().exception("Não foi possível listar as impressoras locais.")
             self._destinos = []
         finally:

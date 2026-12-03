@@ -18,7 +18,7 @@ pasta do `.exe`. Quem monta o pendrive é `packaging/gerar_exe.py`, que copia
 banco e fotos e não esta pasta — ela só existe lá se alguém a copiar à mão.
 
 **2. Ausência não é erro.** Sem arquivo, sem projeto configurado ou com JSON
-quebrado, `carregar()` devolve `None`, registra o motivo no `gestor.log` e o PDV
+quebrado, `carregar()` devolve `None`, registra o motivo no `sistema_lanchonete.log` e o PDV
 abre igual — é o estado normal de hoje, e continua sendo o estado normal de
 qualquer máquina que não seja a do dono. A regra que não cai (`Projeto
 Turing.md`): o caixa não depende da internet, e o espelho é um bônus que pode

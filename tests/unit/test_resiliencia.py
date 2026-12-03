@@ -34,7 +34,7 @@ def test_handler_tem_o_tamanho_e_a_rotacao_combinados(tmp_path, escudo_isolado):
     O número é o contrato com a máquina do food truck: o programa fica meses
     ligado e um defeito repetitivo encheria a partição sozinho sem rotação.
     """
-    logger = resilience.configurar_log(tmp_path / "logs" / "gestor.log")
+    logger = resilience.configurar_log(tmp_path / "logs" / "sistema_lanchonete.log")
 
     handlers = [h for h in logger.handlers if getattr(h, "_sistema_lanchonete", False)]
     assert len(handlers) == 1
@@ -47,7 +47,7 @@ def test_handler_tem_o_tamanho_e_a_rotacao_combinados(tmp_path, escudo_isolado):
 
 def test_configurar_log_e_idempotente(tmp_path, escudo_isolado):
     """Chamar duas vezes não duplica handler — nem duplica linha no arquivo."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     resilience.configurar_log(destino)
     logger = resilience.configurar_log(destino)
 
@@ -59,7 +59,7 @@ def test_configurar_log_e_idempotente(tmp_path, escudo_isolado):
 
 def test_arquivo_so_nasce_na_primeira_linha(tmp_path, escudo_isolado):
     """`delay=True`: quem abriu e fechou o programa sem erro não deixa log vazio."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.configurar_log(destino)
     assert not destino.exists()
 
@@ -75,7 +75,7 @@ def test_pasta_impossivel_nao_derruba_o_boot(tmp_path, escudo_isolado, monkeypat
 
     monkeypatch.setattr("pathlib.Path.mkdir", mkdir_que_falha)
 
-    logger = resilience.configurar_log(tmp_path / "logs" / "gestor.log")
+    logger = resilience.configurar_log(tmp_path / "logs" / "sistema_lanchonete.log")
     assert not any(getattr(h, "_sistema_lanchonete", False) for h in logger.handlers)
     logger.error("não pode levantar")  # não deve estourar
 
@@ -83,7 +83,7 @@ def test_pasta_impossivel_nao_derruba_o_boot(tmp_path, escudo_isolado, monkeypat
 def test_log_nao_vaza_para_o_root(tmp_path, escudo_isolado):
     """O Alembic configura o root em todo boot; sem `propagate=False` cada linha
     nossa sairia duas vezes."""
-    logger = resilience.configurar_log(tmp_path / "logs" / "gestor.log")
+    logger = resilience.configurar_log(tmp_path / "logs" / "sistema_lanchonete.log")
     assert logger.propagate is False
 
 
@@ -113,7 +113,7 @@ def test_stderr_vira_registro_sem_sumir_do_console(tmp_path, escudo_isolado):
         def isatty(self) -> bool:
             return False
 
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.configurar_log(destino)
     console = ConsoleFalso()
     desvio = resilience._DesvioDeStderr(console, logger)
@@ -126,7 +126,7 @@ def test_stderr_vira_registro_sem_sumir_do_console(tmp_path, escudo_isolado):
 
 def test_stderr_picotado_vira_uma_linha_so(tmp_path, escudo_isolado):
     """O Qt escreve o traceback em vários `write()`; o log tem que ficar legível."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.configurar_log(destino)
     desvio = resilience._DesvioDeStderr(None, logger)
 
@@ -140,7 +140,7 @@ def test_stderr_picotado_vira_uma_linha_so(tmp_path, escudo_isolado):
 
 def test_stderr_sem_console_nao_levanta(tmp_path, escudo_isolado):
     """No `.exe` com `console=False`, `sys.stderr` é `None`. Tem que gravar assim mesmo."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.configurar_log(destino)
     desvio = resilience._DesvioDeStderr(None, logger)
 
@@ -224,7 +224,7 @@ def test_assinatura_aponta_o_ultimo_quadro():
 
 def test_excepthook_grava_antes_de_avisar(tmp_path, escudo_isolado):
     """Se abrir a janela falhar, a evidência já tem que estar em disco."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     ordem: list[str] = []
 
     def modal_que_falha(_caminho):
@@ -246,7 +246,7 @@ def test_excepthook_grava_antes_de_avisar(tmp_path, escudo_isolado):
 
 def test_excepthook_recebe_o_caminho_do_log_para_o_ver_detalhes(tmp_path, escudo_isolado):
     """Sem o caminho, o suporte depende do pai do Vitor descrever o erro por telefone."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     recebidos = []
     resilience.instalar_escudo(destino, mostrar_modal=recebidos.append)
 
@@ -261,7 +261,7 @@ def test_excepthook_recebe_o_caminho_do_log_para_o_ver_detalhes(tmp_path, escudo
 def test_ctrl_c_nao_vira_modal(tmp_path, escudo_isolado):
     """Saída pedida não é defeito: pouparia o log de quem roda pelo terminal."""
     avisos = []
-    resilience.instalar_escudo(tmp_path / "logs" / "gestor.log", mostrar_modal=avisos.append)
+    resilience.instalar_escudo(tmp_path / "logs" / "sistema_lanchonete.log", mostrar_modal=avisos.append)
 
     try:
         raise KeyboardInterrupt
@@ -273,7 +273,7 @@ def test_ctrl_c_nao_vira_modal(tmp_path, escudo_isolado):
 
 def test_instalar_escudo_nao_empilha_desvios(tmp_path, escudo_isolado):
     """Duas chamadas não podem virar espelho de espelho (cada linha 2×, 4×...)."""
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     resilience.instalar_escudo(destino, mostrar_modal=lambda _c: None)
     primeiro = sys.stderr
     resilience.instalar_escudo(destino, mostrar_modal=lambda _c: None)
@@ -309,7 +309,7 @@ def test_migrations_nao_desligam_o_log(tmp_path, escudo_isolado, monkeypatch):
     banco = tmp_path / "boot.db"
     monkeypatch.setenv("SISTEMA_LANCHONETE_DB", str(banco))
 
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.configurar_log(destino)
     logger.info("Boot do Gestor Comercial")
 
@@ -349,7 +349,7 @@ def test_boot_saudavel_nao_enche_o_log_de_erro_falso(tmp_path, escudo_isolado, m
     banco = tmp_path / "boot.db"
     monkeypatch.setenv("SISTEMA_LANCHONETE_DB", str(banco))
 
-    destino = tmp_path / "logs" / "gestor.log"
+    destino = tmp_path / "logs" / "sistema_lanchonete.log"
     logger = resilience.instalar_escudo(destino, mostrar_modal=lambda _c: None)
     logger.info("Boot do Gestor Comercial")
 

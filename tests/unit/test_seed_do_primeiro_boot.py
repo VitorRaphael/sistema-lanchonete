@@ -50,7 +50,7 @@ def test_o_primeiro_boot_povoa_o_banco(banco):
     seed.run_seed()
 
     with banco() as sessao:
-        assert sessao.query(Produto).count() > 100, "o cardápio real do food truck"
+        assert sessao.query(Produto).count() > 20, "o cardápio de demonstração"
         assert sessao.query(Funcionario).count() == 2, "os dois operadores de turno"
 
 
@@ -85,7 +85,7 @@ def test_o_turno_excluido_nao_volta_no_boot_seguinte(banco):
         assert seed.NOME_CAIXA_MANHA not in nomes, (
             f"o turno excluído ressuscitou no boot seguinte: {nomes}"
         )
-        assert seed.NOME_CAIXA_NOITE in nomes, "o outro turno não podia sumir junto"
+        assert seed.NOME_CAIXA_TARDE in nomes, "o outro turno não podia sumir junto"
 
 
 def test_o_produto_excluido_no_cardapio_tambem_nao_volta(banco):
@@ -99,14 +99,14 @@ def test_o_produto_excluido_no_cardapio_tambem_nao_volta(banco):
     seed.run_seed()
 
     with banco() as sessao:
-        produto = sessao.query(Produto).filter_by(nome="X Burguer").one()
+        produto = sessao.query(Produto).filter_by(nome="Coxinha").one()
         sessao.delete(produto)
         sessao.commit()
 
     seed.run_seed()
 
     with banco() as sessao:
-        assert sessao.query(Produto).filter_by(nome="X Burguer").first() is None
+        assert sessao.query(Produto).filter_by(nome="Coxinha").first() is None
 
 
 def test_boots_repetidos_nao_duplicam_nada(banco):

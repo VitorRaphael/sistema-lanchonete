@@ -40,7 +40,7 @@ from sqlalchemy.orm import Session
 # continua sendo o arquivo de longo prazo.
 BACKUPS_MANTIDOS = 60
 
-PREFIXO_BACKUP = "gestor_backup_"
+PREFIXO_BACKUP = "backup_"
 
 
 def _engine_de(origem: Engine | Session | None) -> Engine:
@@ -114,7 +114,7 @@ def fazer_backup(
     que é este o comando usado, e não uma cópia de arquivo.
 
     `destino` sem valor cai em
-    `<dir_dados>/backups/gestor_backup_AAAAMMDD_HHMMSS.db`. O SQLite recusa
+    `<dir_dados>/backups/backup_AAAAMMDD_HHMMSS.db`. O SQLite recusa
     gravar por cima de um arquivo existente — o que é proteção, não obstáculo:
     backup nunca sobrescreve backup.
 

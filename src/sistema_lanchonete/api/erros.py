@@ -11,7 +11,7 @@ levantava para a tela, e o mapa abaixo decide o número. É o que mantém a regr
 de negócio num lugar só — se amanhã `lancar_item` passar a recusar mais uma
 coisa, o app recebe o 409 novo sem ninguém tocar aqui.
 
-**O 500 nunca conta o que houve.** O detalhe vai inteiro para o `gestor.log`
+**O 500 nunca conta o que houve.** O detalhe vai inteiro para o `sistema_lanchonete.log`
 (o mesmo do escudo, `Mitigação de Falhas.md` §1.1) e o corpo leva uma frase
 genérica: um traceback na tela do celular do garçom não ajuda ninguém e vaza
 caminho de arquivo para quem estiver na mesma Wi-Fi.

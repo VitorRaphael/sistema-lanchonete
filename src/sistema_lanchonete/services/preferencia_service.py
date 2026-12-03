@@ -45,7 +45,7 @@ class PreferenciaService:
 
         O tema já mudou na tela quando isto roda, e uma falha aqui não pode
         desfazer a troca nem derrubar o clique: degrada para "na próxima
-        abertura volta o tema anterior", com o motivo no `gestor.log`. É o
+        abertura volta o tema anterior", com o motivo no `sistema_lanchonete.log`. É o
         mesmo contrato de `AuthService._lembrar_ultimo_operador`.
         """
         try:

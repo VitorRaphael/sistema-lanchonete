@@ -1,4 +1,4 @@
-"""Paleta de cores do Gestor Comercial Python — tema "Axiom Solvir".
+"""Paleta de cores do Sistema Lanchonete (tema neutro: azul e cinza-frio).
 
 Duas paletas completas (`TEMA_ESCURO` "Concreto" e `TEMA_CLARO` "Vívido"),
 compartilhadas entre a tela de login (`ui/views/login_view.py`) e o resto do

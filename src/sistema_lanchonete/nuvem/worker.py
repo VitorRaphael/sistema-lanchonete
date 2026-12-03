@@ -9,7 +9,7 @@ escreverem no mesmo SQLite sem se atropelarem é o par `journal_mode=WAL` +
 `busy_timeout=5000` de `repository/base.py`.
 
 **2. Nunca derruba o PDV.** Nenhuma exceção sai deste módulo: o laço engole
-tudo para o `gestor.log`, e `subir()` devolve `None` em vez de levantar. Se o
+tudo para o `sistema_lanchonete.log`, e `subir()` devolve `None` em vez de levantar. Se o
 espelho parar, o pai do Vitor continua vendendo e não fica sabendo — que é o
 comportamento certo, porque não há nada que ele possa fazer no balcão sobre um
 erro do Firestore.

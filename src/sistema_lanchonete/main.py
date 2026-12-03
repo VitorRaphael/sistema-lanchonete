@@ -23,7 +23,7 @@ from sistema_lanchonete.core.caminhos import caminho_do_banco, recurso
 # ele, a barra usa o ícone da janela. O atalho do instalador
 # (`packaging/instalador.iss`) grava o MESMO valor: se divergissem, o programa
 # fixado na barra e o programa aberto virariam dois botões separados.
-ID_DO_APP_NO_WINDOWS = "gestor.comercial.pdv.v2"
+ID_DO_APP_NO_WINDOWS = "sistema.lanchonete.caixa"
 ICONE_DO_APP = "resources/icons/app_icon.ico"
 
 
@@ -83,14 +83,14 @@ def _registrar_fonte_marca() -> None:
 
 def main() -> int:
     # PRIMEIRA linha de tudo, antes do Qt e antes do banco: daqui pra frente
-    # qualquer estouro vira registro em `~/.sistema_lanchonete/logs/gestor.log`.
+    # qualquer estouro vira registro em `~/.sistema_lanchonete/logs/sistema_lanchonete.log`.
     # Ver `core/resilience.py` e `Mitigação de Falhas.md` §1.1 — sem isto, um
     # defeito no food truck não derruba o programa, ele **evapora**: o `.exe` é
     # empacotado com `console=False` e o traceback do Qt não tem para onde ir.
     from sistema_lanchonete.core.resilience import caminho_do_log, instalar_escudo
 
     logger = instalar_escudo()
-    logger.info("Boot do Gestor Comercial")
+    logger.info("Boot do Sistema Lanchonete")
     _identificar_processo_no_windows()
 
     app = QApplication(sys.argv)
@@ -182,7 +182,7 @@ def main() -> int:
             # O servidor da rede local (V2 Fase 1), antes da janela para a tela
             # de Configurações já nascer sabendo o endereço do QR. Ele NUNCA
             # impede o PDV de abrir: se não subiu, `subir` devolve `None`,
-            # registra o motivo no `gestor.log` e a seção de pareamento explica
+            # registra o motivo no `sistema_lanchonete.log` e a seção de pareamento explica
             # ao dono que o celular não vai conectar hoje. A regra que não cai
             # (`docs/nucleo-pdv/arquitetura.md`): o caixa não depende de rede.
             #

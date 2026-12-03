@@ -380,7 +380,7 @@ def _imprimir_sem_levantar(
     baixo — impressora sumida, driver travado, disco cheio ao guardar na fila —
     viraria um 500 sobre algo que **foi aceito**, e o app repetiria o envio,
     duplicando o pedido do cliente. Por isso o `except` largo: o registro
-    técnico vai para o `gestor.log` e o garçom recebe o âmbar.
+    técnico vai para o `sistema_lanchonete.log` e o garçom recebe o âmbar.
 
     `enfileirado` é medido, não adivinhado: conta-se a fila de contingência
     antes e depois. Cresceu, o cupom está guardado e o operador reimprime pelo

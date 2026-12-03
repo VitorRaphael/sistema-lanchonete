@@ -25,14 +25,14 @@ Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
 - [x] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto. O totem não imprime mais ao criar; tudo sai depois do pagamento, e só se houver item da chapa.
 - [x] **P6** Base de migração nova: `0001_inicial`, gerada dos modelos e conferida contra o schema antigo (restrições e valores padrão do banco mantidos). Um teste acusa modelo sem migração.
 - [ ] **P7** App mobile só com o totem: tema neutro, número em destaque, inatividade (30 s + 10 s), identificador e chave próprios.
-- [ ] **P8** Banco de demonstração com cardápio fictício de lanchonete.
+- [x] **P8** Banco de demonstração: cardápio fictício de lanchonete de faculdade na semente (com o que vai para a chapa), opção "Vai para a chapa" no cadastro de produto e `tools/ambiente_de_teste.py` refeito (30 dias de manhã e tarde, totem e balcão, `--com-fila`). Nomes do projeto antigo trocados no título, no log, nos backups e no instalador (com `AppId` próprio).
 
 ## Pendências anotadas no caminho
 - Depois da demo: o pedido de balcão não tem adicional nem observação (V1); a
   dona diz se faz falta. `imprimir_comanda` (mecânica herdada, imprime todos os
   itens) sai junto com o código da mesa, no fim do P2.
-- P8: `tools/ambiente_de_teste.py` e `tools/resetar_banco.py` ainda falam de mesas; refazer com o cardápio de demonstração.
-- P7: recriar o teste que compara os textos de pareamento do caixa e do app.
+- `tools/resetar_banco.py` ainda fala de mesas; refazer ou apagar.
+- P7: recriar o teste que compara os textos de pareamento do caixa e do app, e trocar o esquema `gestorcomercial://` do link de pareamento junto com o app.
 - Python fixado (o CI usa 3.12; o venv local é 3.14): decidir e congelar a versão do `.exe`.
 
 ## Fora da demo

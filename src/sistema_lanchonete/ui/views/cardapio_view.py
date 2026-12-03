@@ -49,6 +49,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -71,6 +72,7 @@ from PySide6.QtWidgets import (
 
 from sistema_lanchonete.core.resilience import nao_deixa_escapar
 from sistema_lanchonete.domain.categoria import Categoria
+from sistema_lanchonete.domain.enums import TipoAtendimento
 from sistema_lanchonete.domain.produto import Produto
 from sistema_lanchonete.services.auth_service import AuthService
 from sistema_lanchonete.services.cardapio_service import (
@@ -237,6 +239,8 @@ class DadosProduto:
     # §9.9 a subcategoria é uma entidade, e a tela escolhe uma que existe em vez
     # de digitar um nome novo.
     subcategoria: int | None
+    # Vai para a chapa (comanda de preparo e senha) ou sai pronto do balcão.
+    tipo_atendimento: TipoAtendimento = TipoAtendimento.PRONTO
 
 
 @dataclass(frozen=True, slots=True)
@@ -1903,6 +1907,7 @@ class _ProdutosPainel(PainelPontilhado):
                         dados.descricao,
                         imagem_path=dados.imagem_path,
                         subcategoria_id=dados.subcategoria,
+                        tipo_atendimento=dados.tipo_atendimento,
                     )
                 except _ERROS_SERVICE as erro:
                     modal.mostrar_erro_servico(str(erro))
@@ -1958,6 +1963,7 @@ class _ProdutosPainel(PainelPontilhado):
             nome_produto_inicial=produto.nome,
             subcategoria_id_inicial=produto.subcategoria_id,
             subcategorias_por_categoria=self._subcategorias_por_categoria(categorias),
+            tipo_atendimento_inicial=produto.tipo_atendimento,
         )
         self._mostrar_erro("")
         try:
@@ -1977,6 +1983,7 @@ class _ProdutosPainel(PainelPontilhado):
                         dados.descricao,
                         imagem_path=dados.imagem_path,
                         subcategoria_id=dados.subcategoria,
+                        tipo_atendimento=dados.tipo_atendimento,
                     )
                 except _ERROS_SERVICE as erro:
                     modal.mostrar_erro_servico(str(erro))
@@ -2133,6 +2140,7 @@ class _ProdutoDialog(QDialog):
         nome_produto_inicial: str = "",
         subcategoria_id_inicial: int | None = None,
         subcategorias_por_categoria: dict[int, list] | None = None,
+        tipo_atendimento_inicial: TipoAtendimento = TipoAtendimento.PRONTO,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(titulo)
@@ -2225,6 +2233,12 @@ class _ProdutoDialog(QDialog):
         self._campo_descricao = QLineEdit(descricao_inicial or "")
         self._campo_descricao.setPlaceholderText("Opcional")
         formulario.addRow("Descrição", self._campo_descricao)
+
+        # Marcado, o pedido com este item imprime a comanda de preparo e a
+        # senha, e espera o "Entregue"; desmarcado, sai pronto, na hora.
+        self.campo_vai_para_a_chapa = QCheckBox("Vai para a chapa (imprime comanda de preparo e senha)")
+        self.campo_vai_para_a_chapa.setChecked(tipo_atendimento_inicial is TipoAtendimento.PREPARO_LOCAL)
+        formulario.addRow("Preparo", self.campo_vai_para_a_chapa)
 
         layout.addLayout(formulario)
 
@@ -2393,6 +2407,11 @@ class _ProdutoDialog(QDialog):
             # a tela tem só o instantâneo da abertura do modal, e o gerente pode
             # ter trocado a categoria depois de escolher a subdivisão.
             subcategoria=self._seletor_subcategoria.currentData(),
+            tipo_atendimento=(
+                TipoAtendimento.PREPARO_LOCAL
+                if self.campo_vai_para_a_chapa.isChecked()
+                else TipoAtendimento.PRONTO
+            ),
         )
 
     def confirmar_remocao_de_imagem_trocada(self) -> None:

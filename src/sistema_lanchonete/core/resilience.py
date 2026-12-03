@@ -102,14 +102,14 @@ TITULO_MODAL = "Aviso do sistema"
 
 
 def caminho_do_log() -> Path:
-    """`<dir_dados>/logs/gestor.log`.
+    """`<dir_dados>/logs/sistema_lanchonete.log`.
 
     Fora do diretório do `.exe` de propósito: o PyInstaller extrai o bundle numa
     pasta temporária a cada boot (`sys._MEIPASS`), então um log gravado ali seria
     apagado justamente antes de alguém poder lê-lo. Ao lado do banco, ele
     sobrevive a reinstalar o programa — igual ao `.db` e à pasta `backups/`.
     """
-    return pasta_de_dados() / "logs" / "gestor.log"
+    return pasta_de_dados() / "logs" / "sistema_lanchonete.log"
 
 
 # ----------------------------------------------------------------------
@@ -149,7 +149,7 @@ def configurar_log(caminho: Path | str | None = None) -> logging.Logger:
             encoding="utf-8",
             # `delay=True`: não abre o arquivo até a primeira linha. Economiza um
             # handle no boot do caminho feliz (RNF de otimização) e evita criar
-            # `gestor.log` vazio em quem só abriu e fechou o programa.
+            # `sistema_lanchonete.log` vazio em quem só abriu e fechou o programa.
             delay=True,
         )
     except OSError:

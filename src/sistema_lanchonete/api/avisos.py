@@ -15,7 +15,7 @@ Por que ele **nunca levanta**: quando o aviso é disparado, a venda já está
 gravada e o 201 já está decidido (a mesma regra da impressão, contrato §2). Um
 ouvinte quebrado não pode virar um 500 sobre um pedido aceito — o app repetiria
 o envio e o cliente ganharia a comanda duplicada. Falha de aviso é linha no
-`gestor.log` e mais nada: o pior caso é o pai do Vitor ver o pedido novo só
+`sistema_lanchonete.log` e mais nada: o pior caso é o pai do Vitor ver o pedido novo só
 quando recarregar a tela, que é exatamente como era antes desta fase.
 """
 

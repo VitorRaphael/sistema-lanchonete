@@ -29,7 +29,7 @@ from pathlib import Path
 
 from sistema_lanchonete.domain.categoria import Categoria
 from sistema_lanchonete.domain.combo_item import ComboItem
-from sistema_lanchonete.domain.enums import TipoConexaoImpressora
+from sistema_lanchonete.domain.enums import TipoAtendimento, TipoConexaoImpressora
 from sistema_lanchonete.domain.impressora import (
     BAUDRATE_PADRAO,
     BOBINAS_MM,
@@ -717,6 +717,7 @@ class CardapioService:
         is_combo: bool = False,
         imagem_path: str | None = None,
         subcategoria_id: int | None = None,
+        tipo_atendimento: TipoAtendimento = TipoAtendimento.PRONTO,
     ) -> Produto:
         self.auth.exigir_gerente()
         nome_limpo = self._texto_obrigatorio(nome, "Informe o nome do produto.")
@@ -725,6 +726,7 @@ class CardapioService:
         categoria = self._categoria_viva(categoria_id)
 
         produto = Produto(
+            tipo_atendimento=TipoAtendimento(tipo_atendimento),
             nome=nome_limpo,
             preco=preco_final,
             custo=custo_final,
@@ -766,7 +768,9 @@ class CardapioService:
         descricao: str | None = None,
         imagem_path: str | None = None,
         subcategoria_id: int | None = None,
+        tipo_atendimento: TipoAtendimento | None = None,
     ) -> Produto:
+        """Grava o formulário inteiro. `tipo_atendimento=None` mantém o atual."""
         self.auth.exigir_gerente()
         produto = self.buscar_produto(produto_id)
         nome_limpo = self._texto_obrigatorio(nome, "Informe o nome do produto.")
@@ -790,6 +794,9 @@ class CardapioService:
         # categoria — visível em árvore nenhuma, porque a navegação entra pela
         # categoria. Aqui isso é recusado com mensagem, não gravado calado.
         produto.subcategoria_id = self._subcategoria_da_categoria(subcategoria_id, categoria.id)
+        if tipo_atendimento is not None:
+            # Vale para os próximos pedidos: o que já foi pago segue como estava.
+            produto.tipo_atendimento = TipoAtendimento(tipo_atendimento)
         self.uow.produtos.salvar(produto)
         self.uow.commit()
         return produto

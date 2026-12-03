@@ -4,7 +4,7 @@ Três coisas que este módulo garante, e que são a diferença entre um servidor
 embutido e um servidor que derruba o caixa:
 
 **1. Ele nunca impede o PDV de abrir.** Porta ocupada, rede estranha, uvicorn
-que não sobe: registra no `gestor.log`, avisa quem chamou e o PDV segue
+que não sobe: registra no `sistema_lanchonete.log`, avisa quem chamou e o PDV segue
 vendendo. O pai do Vitor não pode ficar sem caixa porque o Wi-Fi está esquisito
 — é a regra que não cai (`docs/nucleo-pdv/arquitetura.md`).
 
@@ -185,11 +185,11 @@ def subir(
         port=escolhida,
         # O uvicorn reconfigura o `logging` inteiro do processo quando pode, e
         # aqui isso arrancaria os handlers do escudo (`Mitigação de Falhas.md`
-        # §1.1) — o `gestor.log` pararia de receber os erros do PDV por causa
+        # §1.1) — o `sistema_lanchonete.log` pararia de receber os erros do PDV por causa
         # de um servidor HTTP. Desligado, ele usa os loggers como estão.
         log_config=None,
         # Sem linha de acesso por requisição: numa noite cheia são centenas de
-        # linhas por hora empurrando para fora do `gestor.log` o que importa.
+        # linhas por hora empurrando para fora do `sistema_lanchonete.log` o que importa.
         access_log=False,
     )
     servidor = uvicorn.Server(config)

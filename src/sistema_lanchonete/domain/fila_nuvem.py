@@ -46,7 +46,7 @@ ENVIADOS_GUARDADOS = 500
 # não é apagada nem marcada como enviada — continua pendente e visível, e o
 # `reabilitar_desistidas` a traz de volta quando o dono pedir. Um documento que
 # o Firestore recusa por defeito de formato tentaria para sempre sem isto, e
-# seria uma linha de ERRO a cada ciclo no `gestor.log` até o arquivo encher.
+# seria uma linha de ERRO a cada ciclo no `sistema_lanchonete.log` até o arquivo encher.
 TENTATIVAS_ATE_DESISTIR = 20
 
 

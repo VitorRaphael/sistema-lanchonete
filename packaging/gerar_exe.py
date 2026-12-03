@@ -221,7 +221,7 @@ def prova_de_fumaca() -> None:
         }
         dados = appdata / NOME_DA_PASTA_DE_PRODUCAO
         banco = dados / NOME_DO_BANCO
-        log = dados / "logs" / "gestor.log"
+        log = dados / "logs" / "sistema_lanchonete.log"
 
         segundos = _abrir_e_esperar_janela(ambiente, log, ocorrencia=1)
         print(f"  primeira abertura: janela em {segundos:.1f}s")
@@ -319,7 +319,7 @@ def prova_do_modo_portatil() -> None:
 
         pendrive = pasta / "E" / PENDRIVE.name
         shutil.copytree(PENDRIVE, pendrive)
-        log = pendrive / "logs" / "gestor.log"
+        log = pendrive / "logs" / "sistema_lanchonete.log"
         segundos = _abrir_e_esperar_janela(ambiente, log, 1, exe=pendrive / EXE.name, pasta_atual=fora)
         print(f"  primeira abertura (pendrive): janela em {segundos:.1f}s")
         esperado = f"banco existente preservado ({pendrive.resolve() / NOME_DO_BANCO})"
@@ -343,7 +343,7 @@ def prova_do_modo_portatil() -> None:
         copiada.parent.mkdir()
         pendrive.rename(copiada)
         segundos = _abrir_e_esperar_janela(
-            ambiente, copiada / "logs" / "gestor.log", 2, exe=copiada / EXE.name, pasta_atual=fora
+            ambiente, copiada / "logs" / "sistema_lanchonete.log", 2, exe=copiada / EXE.name, pasta_atual=fora
         )
         print(f"  segunda abertura (pasta movida para {copiada}): janela em {segundos:.1f}s")
         marca = _contar(copiada / NOME_DO_BANCO, "SELECT COUNT(*) FROM preferencias WHERE chave = 'prova_portatil'")

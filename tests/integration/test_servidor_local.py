@@ -51,7 +51,7 @@ def abrir_contexto():
 @pytest.fixture
 def servidor(abrir_contexto):
     local = servidor_local.subir(abrir_contexto)
-    assert local is not None, "o servidor não subiu — veja o gestor.log do teste"
+    assert local is not None, "o servidor não subiu — veja o sistema_lanchonete.log do teste"
     yield local
     local.encerrar()
 

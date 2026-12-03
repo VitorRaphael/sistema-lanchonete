@@ -370,7 +370,7 @@ def abrir(configuracao: ConfiguracaoDaNuvem | None) -> ClienteFirestore | None:
 
     Sem configuração, sem `google-auth` instalado ou com credencial ilegível, o
     resultado é o mesmo de hoje: `subir()` recebe `None`, o espelho não sobe, o
-    motivo fica no `gestor.log` e o PDV abre igual.
+    motivo fica no `sistema_lanchonete.log` e o PDV abre igual.
     """
     if configuracao is None:
         return None

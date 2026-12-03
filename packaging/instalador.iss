@@ -1,4 +1,4 @@
-; Instalador do Gestor Comercial (Inno Setup).
+; Instalador do Sistema Lanchonete (Inno Setup).
 ; Gera: packaging/output/SistemaLanchonete-Setup.exe
 ; Compilar com: ISCC.exe packaging\instalador.iss (a partir da raiz do repo)
 ;
@@ -13,13 +13,17 @@
 ; (main.ID_DO_APP_NO_WINDOWS, conferido por tests/unit/test_empacotamento.py):
 ; se divergissem, o programa fixado na barra de tarefas e o aberto virariam dois
 ; botões separados.
+;
+; O AppId é próprio deste programa (gerado em 2026-12-03). NUNCA reaproveitar o
+; de outro projeto: o Windows trataria os dois como o mesmo programa, e instalar
+; um desinstalaria o outro.
 
-#define MyAppName "Gestor Comercial"
+#define MyAppName "Sistema Lanchonete"
 #define MyAppVersion "1.0.0"
 #define MyAppExeName "SistemaLanchonete.exe"
 
 [Setup]
-AppId={{B7B6B1B0-6D2E-4F1C-9E63-2F1E7C1A9B21}}
+AppId={{33FC785C-FC95-42A4-81C7-E139C319B669}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 DefaultDirName={autopf}\{#MyAppName}
@@ -46,9 +50,9 @@ Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDesc
 Source: "..\dist\SistemaLanchonete.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "gestor.comercial.pdv.v2"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "sistema.lanchonete.caixa"
 Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "gestor.comercial.pdv.v2"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "sistema.lanchonete.caixa"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Abrir {#MyAppName} agora"; Flags: nowait postinstall skipifsilent

@@ -94,7 +94,7 @@ class MainWindow(QMainWindow):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Gestor Comercial")
+        self.setWindowTitle("Sistema Lanchonete")
         self.resize(1280, 800)
         self.setMinimumSize(1024, 640)
 
