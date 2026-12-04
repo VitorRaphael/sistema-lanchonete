@@ -37,29 +37,33 @@ CARDAPIO: dict[str, dict[str, tuple[str, TipoAtendimento]]] = {
         "Coxinha": ("7.50", PRONTO),
         "Esfiha de carne": ("7.00", PRONTO),
         "Enroladinho de salsicha": ("6.50", PRONTO),
-        "Pão de queijo": ("4.00", PRONTO),
         "Empada de frango": ("7.50", PRONTO),
+        "Pão de queijo": ("4.00", PRONTO),
     },
-    "Lanches na chapa": {
-        "Misto quente": ("9.00", CHAPA),
+    "Na chapa": {
         "Pão na chapa": ("6.00", CHAPA),
+        "Pão com ovo": ("7.50", CHAPA),
+        "Misto quente": ("9.00", CHAPA),
         "Queijo quente": ("8.00", CHAPA),
-        "X-Salada": ("16.00", CHAPA),
-        "X-Egg": ("17.00", CHAPA),
-        "Tapioca de frango com queijo": ("14.00", CHAPA),
+        "Omelete": ("12.00", CHAPA),
+    },
+    "Cafés": {
+        "Café expresso": ("5.00", PRONTO),
+        "Café com leite": ("6.00", PRONTO),
+        "Pingado": ("4.50", PRONTO),
     },
     "Bebidas": {
-        "Café coado": ("4.00", PRONTO),
-        "Café com leite": ("5.50", PRONTO),
+        "Guaracamp": ("4.00", PRONTO),
+        "Água sem gás 500 ml": ("3.50", PRONTO),
+        "Água com gás 500 ml": ("4.00", PRONTO),
+        "Refrigerante lata Coca-Cola": ("6.00", PRONTO),
+        "Refrigerante lata Guaraná": ("6.00", PRONTO),
+        "Refrigerante lata Coca-Cola Zero": ("6.00", PRONTO),
         "Suco de laranja 300 ml": ("8.00", PRONTO),
-        "Refrigerante lata": ("6.00", PRONTO),
-        "Água 500 ml": ("3.50", PRONTO),
-        "Água com gás 500 ml": ("4.50", PRONTO),
     },
     "Doces": {
-        "Brigadeiro": ("3.00", PRONTO),
         "Bolo de pote": ("9.00", PRONTO),
-        "Brownie": ("7.00", PRONTO),
+        "Brigadeiro": ("3.00", PRONTO),
         "Barra de cereal": ("3.50", PRONTO),
     },
 }
@@ -69,13 +73,13 @@ CATEGORIA_COMBOS = "Combos"
 COMBOS = {
     "Combo Café da Manhã": {
         "descricao": "Pão na chapa + café com leite",
-        "preco": "10.00",
+        "preco": "11.00",
         "itens": {"Pão na chapa": 1, "Café com leite": 1},
     },
     "Combo Estudante": {
-        "descricao": "Misto quente + suco de laranja",
-        "preco": "15.00",
-        "itens": {"Misto quente": 1, "Suco de laranja 300 ml": 1},
+        "descricao": "Misto quente + Guaracamp",
+        "preco": "12.00",
+        "itens": {"Misto quente": 1, "Guaracamp": 1},
     },
 }
 

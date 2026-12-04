@@ -8,17 +8,23 @@ O que faz, nesta ordem:
    de demonstração). O banco de trabalho (`~/.sistema_lanchonete`) NÃO é tocado.
 2. Gera um histórico de vendas pelos serviços de verdade (pedido, pagamento, caixa), e não
    com linhas soltas no banco: totais, troco e conferência de caixa saem coerentes. São
-   semanas de manhã e tarde, com pedidos do totem e do balcão, alguns cancelados com
-   motivo, falta e sobra no caixa — o app tem o que mostrar nos relatórios.
+   180 dias (o padrão) só do turno da manhã, das 7h ao meio-dia, com pedidos do totem e
+   do balcão, alguns cancelados com motivo, falta e sobra no caixa, e as férias de julho
+   mais fracas — o app tem o que mostrar nos relatórios.
 3. Opcional (`--com-fila`): deixa pedidos de hoje na fila (aguardando e em preparo).
 4. Um ensaio do espelho com uma nuvem de MEMÓRIA, que mostra o que o caixa publicaria, sem
    enviar nada para lugar nenhum.
+5. Opcional (`--publicar`): envia de verdade a base de TESTE ao Firebase de teste, pelo
+   mesmo espelho do caixa. Precisa de `<pasta de teste>/nuvem/nuvem.json` e da chave ao
+   lado (`docs/nuvem/configurar-firebase.md`). `--vincular-dona UID` cria o documento
+   `donos/{UID}` que liga a conta da dona à loja de teste.
 
 Trava de segurança: só trabalha numa pasta cujo nome termina em `_teste`, e nunca na pasta
 de desenvolvimento. Para recomeçar do zero use `--recriar` (apaga só o banco de teste).
 
     python tools/ambiente_de_teste.py               # cria e popula
     python tools/ambiente_de_teste.py --recriar     # apaga o banco de teste e refaz
+    python tools/ambiente_de_teste.py --publicar --vincular-dona <UID>   # sobe ao Firebase de teste
     SISTEMA_LANCHONETE_DB=~/.sistema_lanchonete_teste/sistema_lanchonete.db sistema-lanchonete
 """
 
@@ -151,9 +157,9 @@ def _popular(dias: int, semente: int, com_fila: bool = False) -> None:
 
         # ------------------------------------------------------------------
         def hora_da_venda(dia):
-            # Dois picos: o café da manhã e o intervalo da tarde.
-            centro = rng.choice([9.6, 9.6, 15.4])
-            h = min(17.6, max(7.2, rng.gauss(centro, 1.3)))
+            # Só a manhã, das 7h ao meio-dia: o café antes da aula e o intervalo.
+            centro, desvio = rng.choices([(7.6, 0.35), (9.8, 0.45), (11.2, 0.4)], [0.40, 0.45, 0.15])[0]
+            h = min(11.95, max(7.0, rng.gauss(centro, desvio)))
             return datetime.combine(dia, time(int(h), int((h % 1) * 60), rng.randint(0, 59)))
 
         def pagar(comanda) -> None:
@@ -195,7 +201,7 @@ def _popular(dias: int, semente: int, com_fila: bool = False) -> None:
             return comandas.criar_pedido_balcao(itens, nome_cliente=nome)
 
         def vender(dia, ate=None) -> None:
-            abertura = hora_da_venda(dia) if ate is None else ate - timedelta(minutes=rng.randint(5, 180))
+            abertura = hora_da_venda(dia) if ate is None else ate
             fechamento = abertura + timedelta(minutes=rng.randint(1, 6))
             comanda = novo_pedido()
             if rng.random() < 0.03:  # pedido que nunca foi pago: cancelado com motivo
@@ -216,7 +222,7 @@ def _popular(dias: int, semente: int, com_fila: bool = False) -> None:
                 dif = dinheiro(rng.uniform(1, 10))
             fechado = caixas.fechar(
                 caixa.id, max(Decimal("0"), esperado + dif), maquininha,
-                observacao="Faltou troco no fim da tarde" if dif < 0 else None,
+                observacao="Faltou troco no fim da manhã" if dif < 0 else None,
             )
             fechado.fechado_em = agora_do_dia
 
@@ -233,11 +239,11 @@ def _popular(dias: int, semente: int, com_fila: bool = False) -> None:
             if rng.random() < 0.40 and disponivel() > Decimal("60"):
                 valor = min(dinheiro(rng.uniform(15, 60)), disponivel() - Decimal("30"))
                 m = caixas.registrar_movimento(TipoMovimento.DESPESA, valor, rng.choice(["Gás", "Guardanapos", "Copos"]))
-                m.registrado_em = datetime.combine(dia, time(11, rng.randint(0, 59)))
+                m.registrado_em = datetime.combine(dia, time(10, rng.randint(0, 59)))
             if rng.random() < 0.35 and disponivel() > Decimal("150"):
                 valor = min(dinheiro(rng.uniform(100, 250)), disponivel() - Decimal("50"))
-                m = caixas.registrar_movimento(TipoMovimento.SANGRIA, valor, "Sangria do almoço")
-                m.registrado_em = datetime.combine(dia, time(12, rng.randint(0, 59)))
+                m = caixas.registrar_movimento(TipoMovimento.SANGRIA, valor, "Sangria do fim da manhã")
+                m.registrado_em = datetime.combine(dia, time(11, rng.randint(30, 59)))
             uow.commit()
 
         # ------------------------------------------------------------------
@@ -246,20 +252,25 @@ def _popular(dias: int, semente: int, com_fila: bool = False) -> None:
             if dia.weekday() == 6:  # domingo: a faculdade fecha
                 continue
             progresso = (dias - atras) / max(dias, 1)
-            caixa = abrir_caixa(datetime.combine(dia, time(7, 0)))
+            caixa = abrir_caixa(datetime.combine(dia, time(6, 50)))
             fator = _FATOR_SEMANAL[dia.weekday()] * (1.0 + 0.2 * progresso)
             if (dia.month, dia.day) in _FERIADOS:
                 fator *= 0.2
+            elif dia.month == 7:  # férias da faculdade: só quem trabalha no campus
+                fator *= 0.35
             for _ in range(max(5, round(rng.randint(60, 110) * fator))):
                 vender(dia)
             movimentos(caixa, dia)
-            fechar_caixa(caixa, datetime.combine(dia, time(18, 5)))
+            fechar_caixa(caixa, datetime.combine(dia, time(12, 10)))
             uow.commit()
 
-        # o dia de hoje: um caixa ABERTO, com algumas vendas até agora
-        abrir_caixa(agora - timedelta(hours=4))
-        for _ in range(12):
-            vender(hoje, ate=agora)
+        # o dia de hoje: um caixa ABERTO, com algumas vendas da manhã até agora
+        abrir_caixa(datetime.combine(hoje, time(6, 50)))
+        limite = min(agora - timedelta(minutes=10), datetime.combine(hoje, time(11, 50)))
+        if limite > datetime.combine(hoje, time(7, 5)):
+            janela = int((limite - datetime.combine(hoje, time(7, 0))).total_seconds())
+            for momento in sorted(rng.randint(0, janela) for _ in range(12)):
+                vender(hoje, ate=datetime.combine(hoje, time(7, 0)) + timedelta(seconds=momento))
         uow.commit()
 
         if com_fila:
@@ -314,14 +325,61 @@ def _ensaiar_o_espelho() -> None:
     print("  documentos que seriam publicados:", dict(sorted(por_tipo.items())))
 
 
+# O projeto de nuvem de OUTRO cliente (Sistema PDV). D11: a lanchonete tem projeto próprio,
+# e a ferramenta recusa este id mesmo que alguém copie o nuvem.json de lá.
+PROJETOS_PROIBIDOS = frozenset({"projeto-turing"})
+
+
+def _publicar_de_verdade(uid_da_dona: str | None) -> None:
+    """Sobe a base de TESTE ao Firebase de teste pelo espelho do caixa (o mesmo do boot)."""
+    from sistema_lanchonete.nuvem import credenciais, firestore
+    from sistema_lanchonete.nuvem.worker import EspelhoDaNuvem
+    from sistema_lanchonete.repository.unit_of_work import UnitOfWork
+
+    configuracao = credenciais.carregar()
+    if configuracao is None:
+        sys.exit(
+            f"Sem nuvem configurada: falta {credenciais.caminho_da_configuracao()} ou a chave ao lado dele "
+            "(veja docs/nuvem/configurar-firebase.md)."
+        )
+    if configuracao.projeto_id in PROJETOS_PROIBIDOS:
+        sys.exit(f"Recusado: '{configuracao.projeto_id}' é o projeto de outro cliente (D11).")
+    cliente = firestore.abrir(configuracao)
+    if cliente is None:
+        sys.exit("Não consegui abrir o cliente do Firestore (veja o sistema_lanchonete.log).")
+    print(f"  projeto {configuracao.projeto_id}, loja '{configuracao.restaurante_id}'")
+
+    if uid_da_dona:
+        cliente.enviar("donos", uid_da_dona, {"restaurante_id": configuracao.restaurante_id})
+        print(f"  conta da dona ligada: donos/{uid_da_dona} → {configuracao.restaurante_id}")
+
+    with UnitOfWork() as uow:
+        espelho = EspelhoDaNuvem(uow, cliente, configuracao.restaurante_id)
+        total_enviados = total_metricas = 0
+        # O histórico das métricas sobe aos poucos (dez dias por ciclo) e as vendas
+        # em lotes: repete até não sobrar nada, com teto para nunca girar sem fim.
+        for ciclo in range(200):
+            resultado = espelho.ciclo()
+            total_enviados += resultado.enviados
+            total_metricas += resultado.metricas
+            if resultado.falhas:
+                print(f"  ciclo {ciclo + 1}: {resultado.falhas} envios falharam (veja o sistema_lanchonete.log)")
+                break
+            if resultado.enviados == 0 and resultado.metricas == 0:
+                break
+        print(f"  enviados: {total_enviados} registros e {total_metricas} documentos de métricas")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--pasta", type=Path, default=PASTA_DE_TESTE)
-    p.add_argument("--dias", type=int, default=30, help="quantos dias de histórico (padrão 30)")
+    p.add_argument("--dias", type=int, default=180, help="quantos dias de histórico (padrão 180)")
     p.add_argument("--semente", type=int, default=7, help="muda os números sorteados")
     p.add_argument("--recriar", action="store_true", help="apaga o banco de TESTE e refaz")
     p.add_argument("--com-fila", action="store_true", help="deixa pedidos de hoje na fila (aguardando e em preparo)")
     p.add_argument("--sem-ensaio", action="store_true", help="não ensaia o espelho com nuvem de memória")
+    p.add_argument("--publicar", action="store_true", help="envia a base de TESTE ao Firebase de teste (nuvem/nuvem.json)")
+    p.add_argument("--vincular-dona", metavar="UID", help="com --publicar: liga a conta da dona (donos/{UID}) à loja de teste")
     a = p.parse_args()
 
     pasta = _validar_pasta(a.pasta)
@@ -349,6 +407,11 @@ def main() -> int:
     if not a.sem_ensaio:
         print("4/4 Ensaio do espelho (nuvem de memória, nada é enviado):")
         _ensaiar_o_espelho()
+    if a.publicar:
+        print("5/5 Enviando ao Firebase de teste…")
+        _publicar_de_verdade(a.vincular_dona)
+    elif a.vincular_dona:
+        sys.exit("--vincular-dona só vale junto com --publicar.")
     return 0
 
 

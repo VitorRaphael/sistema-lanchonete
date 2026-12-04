@@ -24,7 +24,7 @@ Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
 - [x] **P4** Produto com `tipo_atendimento` (`PRONTO`/`PREPARO_LOCAL`); pedido com o eixo da entrega (`preparo`, `entregue_em`), marcar como entregue, Desfazer, fila e pedido de balcão na mesma sequência do totem.
 - [x] **P5** Tela de fila em cartões (totem + balcão), receber, comanda de preparo + via com senha, marcar como entregue, Desfazer, Entregues recentes, cancelar com motivo pronto. O totem não imprime mais ao criar; tudo sai depois do pagamento, e só se houver item da chapa.
 - [x] **P6** Base de migração nova: `0001_inicial`, gerada dos modelos e conferida contra o schema antigo (restrições e valores padrão do banco mantidos). Um teste acusa modelo sem migração.
-- [ ] **P7** App mobile só com o totem: tema neutro, número em destaque, inatividade (30 s + 10 s), identificador e chave próprios.
+- [ ] **P7** App mobile: totem e app da dona. *Feito para a demo:* cópia do app do Sistema PDV em `mobile/`, sem o garçom; tema neutro e ícone próprio; pacote `com.sistemalanchonete.app` e esquema `sistemalanchonete://`; o totem mostra a senha ("017"), inatividade de 30 s + 10 s, e só usa rotas que o caixa tem; o app da dona sem "Bater Pedidos" e Funcionários, com a aba Estoque de demonstração. *Falta:* chave de assinatura própria (o APK da demo é assinado com a de depuração), projeto EAS e tirar do código as telas do garçom.
 - [x] **P8** Banco de demonstração: cardápio fictício de lanchonete de faculdade na semente (com o que vai para a chapa), opção "Vai para a chapa" no cadastro de produto e `tools/ambiente_de_teste.py` refeito (30 dias de manhã e tarde, totem e balcão, `--com-fila`). Nomes do projeto antigo trocados no título, no log, nos backups e no instalador (com `AppId` próprio).
 
 ## Pendências anotadas no caminho
@@ -32,7 +32,8 @@ Desfazer uma entrega mexe só no eixo da entrega, nunca no dinheiro.
   dona diz se faz falta. `imprimir_comanda` (mecânica herdada, imprime todos os
   itens) sai junto com o código da mesa, no fim do P2.
 - `tools/resetar_banco.py` ainda fala de mesas; refazer ou apagar.
-- P7: recriar o teste que compara os textos de pareamento do caixa e do app, e trocar o esquema `gestorcomercial://` do link de pareamento junto com o app.
+- P7: recriar o teste que compara os textos de pareamento do caixa e do app (o esquema já é `sistemalanchonete://` dos dois lados).
+- O banco da demo agora tem 180 dias, só da manhã (7h–12h); `--publicar` sobe a base ao Firebase de teste.
 - Python fixado (o CI usa 3.12; o venv local é 3.14): decidir e congelar a versão do `.exe`.
 
 ## Fora da demo

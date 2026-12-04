@@ -280,7 +280,7 @@ def criar_pedido_totem(
         response.status_code = 200
         return schemas.PedidoTotemAceito(
             comanda_id=comanda.id,
-            numero=comanda.numero_totem or f"T-{comanda.id:03d}",
+            numero=comanda.senha or f"{comanda.id:03d}",
             total=schemas.reais(total),
             impressao=schemas.ResultadoDaImpressao(sucesso=True),
         )
@@ -292,7 +292,7 @@ def criar_pedido_totem(
     response.status_code = 201
     return schemas.PedidoTotemAceito(
         comanda_id=comanda.id,
-        numero=comanda.numero_totem or f"T-{comanda.id:03d}",
+        numero=comanda.senha or f"{comanda.id:03d}",
         total=schemas.reais(total),
         impressao=impressao,
     )

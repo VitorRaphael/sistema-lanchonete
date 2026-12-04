@@ -257,9 +257,9 @@ def test_criar_pedido_totem_bate_com_previa_cria_comandas_novas_e_numera_por_tur
     assert r3.status_code == 201
     assert r1.json()["total"] == r_previa.json()["total"]
     assert [r1.json()["numero"], r2.json()["numero"], r3.json()["numero"]] == [
-        "T-001",
-        "T-002",
-        "T-003",
+        "001",
+        "002",
+        "003",
     ]
     assert len({r1.json()["comanda_id"], r2.json()["comanda_id"], r3.json()["comanda_id"]}) == 3
 
@@ -267,7 +267,7 @@ def test_criar_pedido_totem_bate_com_previa_cria_comandas_novas_e_numera_por_tur
     assert c1.origem == "TOTEM"
     assert c1.numero_pedido == 1
 
-    # Fecha o caixa atual (ignorando comandas abertas) e abre novo turno → volta para T-001
+    # Fecha o caixa atual (ignorando comandas abertas) e abre novo turno → volta para 001
     auth = AuthService(uow)
     auth.assumir_operador_do_turno(gerente)
     caixa_srv = CaixaService(uow, auth)
@@ -286,7 +286,7 @@ def test_criar_pedido_totem_bate_com_previa_cria_comandas_novas_e_numera_por_tur
         json={"chave": str(uuid.uuid4()), "itens": [{"produto_id": p1.id, "quantidade": 1}]},
     )
     assert r_novo_turno.status_code == 201
-    assert r_novo_turno.json()["numero"] == "T-001"
+    assert r_novo_turno.json()["numero"] == "001"
 
 
 def test_pedido_totem_reenvio_com_mesma_chave_devolve_200_sem_duplicar(
@@ -304,7 +304,7 @@ def test_pedido_totem_reenvio_com_mesma_chave_devolve_200_sem_duplicar(
     assert r1.status_code == 201
     assert r2.status_code == 200
     assert r2.json()["comanda_id"] == r1.json()["comanda_id"]
-    assert r2.json()["numero"] == r1.json()["numero"] == "T-001"
+    assert r2.json()["numero"] == r1.json()["numero"] == "001"
     assert r2.json()["total"] == r1.json()["total"]
     assert len(uow.comandas.listar_todos()) == 1
     assert len(uow.itens.listar_por_comanda(r1.json()["comanda_id"])) == 1

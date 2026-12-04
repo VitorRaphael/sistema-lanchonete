@@ -36,7 +36,7 @@ from sistema_lanchonete.repository.unit_of_work import UnitOfWork
 from sistema_lanchonete.services.transacao import transacional
 
 # `token_urlsafe(32)` devolve 43 caracteres de A-Z, a-z, 0-9, `-` e `_` — 256
-# bits de entropia, e todos eles seguros dentro da URL `gestorcomercial://` do
+# bits de entropia, e todos eles seguros dentro da URL `sistemalanchonete://` do
 # QR sem escapar nada. Cabe folgado nos 255 de `preferencias.valor`.
 BYTES_DO_TOKEN = 32
 

@@ -35,7 +35,7 @@ from sistema_lanchonete.services.pareamento_service import Papel, PareamentoServ
 # O esquema que o app registra no celular. Quem lê o QR sem o app instalado vê
 # um texto que não abre nada — de propósito: um `http://` aqui faria o
 # navegador do cliente curioso abrir a API do caixa.
-ESQUEMA = "gestorcomercial://parear"
+ESQUEMA = "sistemalanchonete://parear"
 
 # Lado-alvo do QR na tela, em pixels. O desenho real é sempre um múltiplo inteiro
 # do nº de módulos (ver `_pixmap_do_qr`): com 220 e ~49 módulos dava 4,49 px por
@@ -54,7 +54,7 @@ TEXTO_SEM_PAREAMENTO = (
 )
 
 # As duas portas do QR (B2.1): a câmera do próprio aparelho abre o app pelo
-# link `gestorcomercial://`, ou o app lê por dentro, na tela que lá se chama
+# link `sistemalanchonete://`, ou o app lê por dentro, na tela que lá se chama
 # "Conectar ao caixa" (`mobile/src/telas/PareamentoTela.tsx`).
 TEXTO_PAREADO = (
     "Aponte a câmera do celular do atendente para o código, ou abra o app e "
@@ -69,8 +69,8 @@ TEXTO_SEM_PAREAMENTO_TOTEM = (
 
 TEXTO_PAREADO_TOTEM = (
     "Aponte a câmera do tablet do totem para o código, ou abra o app e leia "
-    "na tela “Conectar ao caixa”. Gerar um código novo desconecta o totem sem "
-    "afetar os celulares dos atendentes."
+    "na tela “Conectar ao caixa”. Os três tablets leem o mesmo código; gerar "
+    "um código novo desconecta todos eles."
 )
 
 
