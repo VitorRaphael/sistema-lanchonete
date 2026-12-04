@@ -248,9 +248,10 @@ describe('Dashboard', () => {
     expect(abas.slice(-4)).toEqual(['Visão Geral', 'Estoque', 'Avisos', 'Menu']);
   });
 
-  it('com Contexto e Insights na tela, o sino leva até eles (A1-13)', async () => {
+  it('app enxuto da demo (2026-12-04): sem Contexto e Insights, o sino não aparece', async () => {
     await montar();
-    expect(screen.getByRole('button', { name: /alertas e insights|Insights da loja/ })).toBeTruthy();
+    expect(screen.queryByText('Contexto e Insights')).toBeNull();
+    expect(screen.queryByRole('button', { name: /alertas e insights|Insights da loja/ })).toBeNull();
   });
 
   it('sem Contexto e Insights, o sino não aparece: não há para onde ir (A1-13)', async () => {
@@ -285,28 +286,27 @@ describe('Dashboard', () => {
     expect(screen.queryByText(/NaN|undefined/)).toBeNull();
   });
 
-  it('exibe os cartões de Análise de Hoje e Contexto e Insights', async () => {
+  it('Análise de Hoje enxuta (demo 2026-12-04): só pedidos, faturamento, ticket e cancelados', async () => {
     await montar();
     expect(screen.getByText('Análise de Hoje')).toBeTruthy();
     expect(screen.getByText('Pedidos')).toBeTruthy();
     expect(screen.getByText('Faturamento')).toBeTruthy();
     expect(screen.getByText('R$ 994,00')).toBeTruthy();
-    expect(screen.getByText('Lucro estimado')).toBeTruthy();
     expect(screen.getByText('Ticket Médio')).toBeTruthy();
-    expect(screen.getByText('Perda por cancelamento')).toBeTruthy();
-    expect(screen.getByText('R$ 42,00')).toBeTruthy();
+    expect(screen.getByText('Pedidos cancelados')).toBeTruthy();
     expect(screen.getByText('Último dom R$ 901,65')).toBeTruthy();
-    expect(screen.getByText('2,44%')).toBeTruthy(); // taxa de cancelamento, calculada no PDV
-    expect(screen.getByText('218')).toBeTruthy(); // vendas sincronizadas
-    expect(screen.getByText('Contexto e Insights')).toBeTruthy();
+    // Saíram: lucro sem custo cadastrado não é confiável, e o resto era informação demais.
+    expect(screen.queryByText('Lucro estimado')).toBeNull();
+    expect(screen.queryByText('Perda por cancelamento')).toBeNull();
+    expect(screen.queryByText('Serviço')).toBeNull();
+    expect(screen.queryByText('Ferramentas')).toBeNull();
   });
 
-  it('documento antigo, sem a perda por cancelamento: mostra "—", nunca NaN nem undefined', async () => {
+  it('documento antigo, com campos faltando: nunca mostra NaN nem undefined', async () => {
     const antigo = lerMetricasDoDia({ dia: '2026-11-01', faturamento: '10.00' });
     await montar(metricas({ dias: [{ dia: '2026-11-01', metricas: antigo }, { dia: '2026-10-31', metricas: null }] }));
-    expect(screen.getByText('Perda por cancelamento')).toBeTruthy();
+    expect(screen.getByText('R$ 10,00')).toBeTruthy();
     expect(screen.queryByText(/NaN|undefined/)).toBeNull();
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
 
   it('dia sem documento diz "sem dados" e não sugere loja parada', async () => {
@@ -342,11 +342,14 @@ describe('a barra de abas e o Menu', () => {
   it('Menu mostra ferramentas, o pico e a conta, sem equipe nem funcionários (a lanchonete não tem garçom)', async () => {
     await montar();
     await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
-    expect(screen.getByRole('button', { name: 'Produtos' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Vendas' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Financeiro' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Horários' })).toBeTruthy();
+    // Escondidos na demo enxuta (2026-12-04).
+    expect(screen.queryByRole('button', { name: 'Produtos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Desempenho' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Funcionários' })).toBeNull();
     expect(screen.queryByText(/Equipe/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Desempenho' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Horários' })).toBeTruthy();
     expect(screen.getByText('loja@exemplo.com')).toBeTruthy();
     expect(screen.getByText('Sair desta conta')).toBeTruthy();
     expect(screen.getByText(/Pico às/)).toBeTruthy();
@@ -354,18 +357,11 @@ describe('a barra de abas e o Menu', () => {
 });
 
 describe('todas as ferramentas continuam alcançáveis pelo Menu e pelo Dashboard', () => {
-  it('Menu → Produtos mostra o ranking do mês e mantém a aba Menu acesa', async () => {
+  it('Mais vendidos → Ver mais abre o ranking de Produtos (escondido do Menu na demo)', async () => {
     await montar();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Produtos' }));
-    expect(await screen.findByText('X-Bacon')).toBeTruthy();
-    expect(screen.getByText('42 un')).toBeTruthy();
-    expect(screen.getByText('Refrigerante lata')).toBeTruthy();
-    expect(screen.getByText('58 un')).toBeTruthy();
-    expect(screen.getByText('75,1%')).toBeTruthy();
-    const menu = screen.getByRole('tab', { name: 'Menu' });
-    expect(menu.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-    expect(screen.getByRole('button', { name: 'Voltar para Menu' })).toBeTruthy();
+    const verMais = screen.getAllByRole('link', { name: 'Ver mais' });
+    await fireEvent.press(verMais[verMais.length - 1]); // o último é o de Mais vendidos
+    expect(await screen.findByText('O que mais vende, do primeiro ao último')).toBeTruthy();
   });
 
   it('o Dashboard não lista Funcionários nem Pessoas', async () => {
@@ -381,24 +377,12 @@ describe('todas as ferramentas continuam alcançáveis pelo Menu e pelo Dashboar
     expect(screen.getByText('Demonstração')).toBeTruthy();
   });
 
-  it('Menu → Desempenho analisa o histórico e abre Horários com voltar para Desempenho', async () => {
+  it('Menu → Horários abre o pico com voltar para Menu', async () => {
     await montar();
     await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Desempenho' }));
-    expect(await screen.findByText('Os campeões · últimos 30 dias')).toBeTruthy();
-    expect(screen.getByText('Previsão da semana')).toBeTruthy();
-    expect(screen.getByText('Previsão do mês')).toBeTruthy();
-    expect(screen.queryByText(/Em breve/)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver horários de pico' }));
-    expect(screen.getByText('Quando a loja enche?')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Voltar para Desempenho' })).toBeTruthy();
-  });
-
-  it('a lista de Ferramentas do Dashboard abre Horários com voltar para Dashboard', async () => {
-    await montar();
     await fireEvent.press(screen.getByRole('button', { name: 'Horários' }));
     expect(screen.getByText('Quando a loja enche?')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Voltar para Visão Geral' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Voltar para Menu' })).toBeTruthy();
   });
 });
 
@@ -420,25 +404,22 @@ describe('toda ferramenta tem caminho na UI e abre a tela certa', () => {
     horarios: 'Quando a loja enche?',
   };
   const NA_BARRA = new Set<string>(ABAS_DA_BARRA.map((a) => a.id));
-  const FORA_DA_BARRA = FERRAMENTAS.filter((f) => !NA_BARRA.has(f.id));
+  // Demo enxuta (2026-12-04): fora do Menu de propósito. Produtos ainda abre por
+  // "Mais vendidos → Ver mais"; Desempenho volta (ou sai do código) na reestruturação.
+  const ESCONDIDAS_NA_DEMO = new Set<string>(['produtos', 'desempenho']);
+  const FORA_DA_BARRA = FERRAMENTAS.filter((f) => !NA_BARRA.has(f.id) && !ESCONDIDAS_NA_DEMO.has(f.id));
+  const NA_BARRA_FERRAMENTAS = FERRAMENTAS.filter((f) => NA_BARRA.has(f.id));
 
   it('o marcador cobre exatamente as ferramentas do mapa', () => {
     expect(Object.keys(MARCADOR).sort()).toEqual(FERRAMENTAS.map((f) => f.id).sort());
   });
 
-  it.each(FERRAMENTAS.map((f) => [f.id, f.rotulo] as const))(
-    'pela barra ou pela lista Ferramentas do Dashboard: %s',
-    async (id, rotulo) => {
-      await montar();
-      if (NA_BARRA.has(id)) {
-        await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
-        await fireEvent.press(screen.getByRole('tab', { name: rotulo }));
-      } else {
-        await fireEvent.press(screen.getByRole('button', { name: rotulo }));
-      }
-      expect(await screen.findByText(MARCADOR[id])).toBeTruthy();
-    },
-  );
+  it.each(NA_BARRA_FERRAMENTAS.map((f) => [f.id, f.rotulo] as const))('pela barra: %s', async (id, rotulo) => {
+    await montar();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
+    await fireEvent.press(screen.getByRole('tab', { name: rotulo }));
+    expect(await screen.findByText(MARCADOR[id])).toBeTruthy();
+  });
 
   it.each(FORA_DA_BARRA.map((f) => [f.id, f.rotulo] as const))('pelo Menu: %s', async (id, rotulo) => {
     await montar();
@@ -456,13 +437,5 @@ describe('toda ferramenta tem caminho na UI e abre a tela certa', () => {
       .map((b) => b.props.accessibilityLabel as string)
       .filter((nome) => rotulos.includes(nome));
     expect(noMenu.sort()).toEqual(FORA_DA_BARRA.map((f) => f.rotulo).sort());
-  });
-
-  it('inverso: a lista Ferramentas do Dashboard só tem ferramentas do mapa, sem repetir', async () => {
-    await montar();
-    const dashboard = FERRAMENTAS.filter((f) => f.id !== 'inicio').map((f) => f.rotulo);
-    for (const rotulo of dashboard) {
-      expect(screen.getAllByRole('button', { name: rotulo })).toHaveLength(1);
-    }
   });
 });

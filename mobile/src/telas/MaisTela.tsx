@@ -56,22 +56,9 @@ const ATALHOS_DO_MENU: readonly {
     corFundo: cores.sucessoSuave,
     corIcone: cores.sucesso,
   },
-  {
-    id: 'produtos',
-    rotulo: 'Produtos',
-    descricao: 'Ranking do que mais vende e fatia (%)',
-    icone: 'produtos',
-    corFundo: cores.acentoSuave,
-    corIcone: cores.destaque,
-  },
-  {
-    id: 'desempenho',
-    rotulo: 'Desempenho',
-    descricao: 'Campeões, previsão da semana e do mês',
-    icone: 'desempenho',
-    corFundo: cores.sucessoSuave,
-    corIcone: cores.sucesso,
-  },
+  // Produtos e Desempenho saíram do Menu para a demo (2026-12-04): informação
+  // demais confunde a dona. As telas continuam no código; a reestruturação do
+  // app vem depois da apresentação, com o que ela disser.
   {
     id: 'horarios',
     rotulo: 'Horários',

@@ -115,7 +115,7 @@ export function VisaoGeralTela({ estado, metricas, aoRecarregar, aoAbrir }: Prop
       contentContainerStyle={estilos.rolagem}
       refreshControl={<RefreshControl refreshing={carregando} onRefresh={aoRecarregar} tintColor={cores.acento} />}
     >
-      <CabecalhoDaLoja atualizacao={textoAtualizacao} temAlertas={temAlertas} aoTocarSino={temInsights ? irParaInsights : undefined} />
+      <CabecalhoDaLoja atualizacao={textoAtualizacao} temAlertas={temAlertas} />
 
       {estado.nome === 'erro' ? <ErroDeLeitura titulo="Não deu para ler a loja" mensagem={estado.mensagem} /> : null}
       {metricas.nome === 'erro' ? <ErroDeLeitura titulo="Não deu para ler o resumo" mensagem={metricas.mensagem} /> : null}
@@ -149,12 +149,6 @@ export function VisaoGeralTela({ estado, metricas, aoRecarregar, aoAbrir }: Prop
         ) : null}
       </Secao>
 
-      {temInsights ? (
-        <View onLayout={(e) => { insightsY.current = e.nativeEvent.layout.y; }}>
-          <ContextoEInsights m={atual} comparativo={pronto?.comparativo ?? null} />
-        </View>
-      ) : null}
-
       {pronto ? <IntervaloDoGrafico painel={pronto.painel} /> : null}
       {pronto ? <Grafico painel={pronto.painel} aoVerMais={() => aoAbrir('vendas')} /> : null}
 
@@ -164,26 +158,8 @@ export function VisaoGeralTela({ estado, metricas, aoRecarregar, aoAbrir }: Prop
         </Secao>
       ) : null}
 
-      <Servico estado={estado} m={atual} aoVerMais={() => aoAbrir('caixa')} />
-
-      <Secao titulo="Ferramentas">
-        <CartaoBranco semRecheio>
-          {FERRAMENTAS.filter((f) => f.id !== 'inicio').map((f, i, todas) => (
-            <LinhaDaLista key={f.id} ultima={i === todas.length - 1} aoTocar={() => aoAbrir(f.id)} rotulo={f.rotulo}>
-              <View style={estilos.ferramenta}>
-                <Medalhao tamanho={38} corFundo={cores.superficie2}>
-                  <Icone nome={f.icone} cor={cores.destaque} tamanho={19} />
-                </Medalhao>
-                <View style={estilos.flex}>
-                  <Text style={textos.nome}>{f.rotulo}</Text>
-                  <Text style={textos.fraco}>{f.descricao}</Text>
-                </View>
-                <Icone nome="seta" cor={cores.textoFraquissimo} tamanho={18} />
-              </View>
-            </LinhaDaLista>
-          ))}
-        </CartaoBranco>
-      </Secao>
+      {/* Contexto e Insights, o cartão Serviço e a lista de Ferramentas saíram
+          para a demo (2026-12-04): o Menu já leva às ferramentas. */}
     </ScrollView>
   );
 }
@@ -295,13 +271,6 @@ function Performance({ m, periodo }: { m: MetricasDoDia; periodo: Periodo }) {
         rotuloAnterior={rotulo}
       />
       <Kpi
-        rotulo="Lucro estimado"
-        valor={formatarReais(m.lucroItens)}
-        variacao={variacao('lucro')}
-        antes={a && a.lucroItens !== null ? `${rotulo} ${formatarReais(a.lucroItens)}` : null}
-        rotuloAnterior={rotulo}
-      />
-      <Kpi
         rotulo="Ticket Médio"
         valor={formatarReais(m.ticketMedio)}
         variacao={variacao('ticket_medio')}
@@ -315,21 +284,8 @@ function Performance({ m, periodo }: { m: MetricasDoDia; periodo: Periodo }) {
         antes={a ? `${rotulo} ${a.vendasCanceladas}` : null}
         rosa
       />
-      <Kpi
-        rotulo="Perda por cancelamento"
-        valor={formatarReais(m.valorCancelado)}
-        variacao={null}
-        antes={a?.valorCancelado ? `${rotulo} ${formatarReais(a.valorCancelado)}` : null}
-        rosa
-      />
-      {m.itensSemCusto > 0 ? (
-        <View style={estilos.avisoSemCusto}>
-          <Icone nome="alerta" cor={cores.aviso} tamanho={15} />
-          <Text style={[textos.aviso, estilos.flex]}>
-            O lucro não conta {m.itensSemCusto} {m.itensSemCusto === 1 ? 'item' : 'itens'} sem custo cadastrado.
-          </Text>
-        </View>
-      ) : null}
+      {/* Lucro estimado e Perda por cancelamento saíram para a demo (2026-12-04):
+          sem custo cadastrado o lucro não é confiável, e o resto era informação demais. */}
     </View>
   );
 }
