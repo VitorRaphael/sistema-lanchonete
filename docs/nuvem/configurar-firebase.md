@@ -35,6 +35,30 @@ repositório, no `.exe` ou numa conversa: ele dá escrita no banco. Ao lado dele
 }
 ```
 
+**Por que a chave fica fora da pasta do projeto (de propósito):** a pasta de
+dados do caixa (`~/.sistema_lanchonete_teste/` no teste, a do caixa instalado
+na loja) não é o repositório. Um arquivo que nunca está dentro do repositório
+não sobe nem com um `git add .` distraído. São três proteções em camadas:
+
+1. **Fora do repositório:** a chave mora só na pasta de dados, nunca na pasta
+   do código.
+2. **`.gitignore`:** bloqueia `credencial*.json`, se alguém copiar a chave para
+   dentro por engano.
+3. **Permissões:** pasta `nuvem/` com `700` e `credencial.json` com `600`
+   (só o usuário do caixa lê).
+
+Para mover o arquivo baixado sem abri-lo:
+
+```bash
+mkdir -p <pasta de dados>/nuvem && chmod 700 <pasta de dados>/nuvem
+mv ~/Downloads/<id do projeto>-firebase-adminsdk-*.json <pasta de dados>/nuvem/credencial.json
+chmod 600 <pasta de dados>/nuvem/credencial.json
+```
+
+Nunca abra, copie para a conversa ou tire print da chave. Se ela vazar:
+**Contas de serviço → Gerenciar permissões da conta de serviço**, apague a
+chave vazada e gere outra nesta mesma tela.
+
 ## 3. O app da dona
 
 1. **Authentication** → E-mail/senha ativado. **Users → Adicionar usuário**

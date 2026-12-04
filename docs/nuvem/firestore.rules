@@ -1,10 +1,11 @@
-// Regras de segurança do Firestore do Projeto Turing — O ARQUIVO COMPLETO.
+// Regras de segurança do Firestore do Sistema Lanchonete — O ARQUIVO COMPLETO.
 //
 // Cole inteiro no console (Firestore Database → Regras) e clique em Publicar.
 // Substitui TUDO o que estava lá, então não misture com o conteúdo antigo.
+// Vale para os dois projetos (o de teste e o da loja): veja configurar-firebase.md.
 //
-// = as regras da etapa 8.5 (o dono lê o próprio vínculo e o restaurante dele)
-// + a coleção `pedidos` da etapa 9 (o dono só CRIA o pedido de quitação de consumo).
+// = a dona lê o próprio vínculo (donos/{uid}) e a loja à qual ele aponta
+// + a coleção `pedidos` (a dona só CRIA pedidos; quem aplica é o caixa).
 //
 // Atenção às duas coisas que não são óbvias no Firestore:
 //  1. A ORDEM dos blocos `match` não importa, e as permissões se SOMAM: basta uma
